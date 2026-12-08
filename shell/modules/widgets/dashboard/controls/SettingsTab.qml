@@ -4,11 +4,11 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import qs.modules.theme
-import QtQuick.Effects
 import qs.modules.components
 import qs.modules.globals
 import qs.modules.services
 import qs.config
+import "../../../components/fuzzy_search.js" as FuzzySearch
 
 Rectangle {
     id: root
@@ -112,29 +112,7 @@ Rectangle {
     }
 
     function fuzzyScore(query, target) {
-        if (query.length === 0)
-            return 0;
-        if (target.length === 0)
-            return -1;
-        const lowerQuery = query.toLowerCase();
-        const lowerTarget = target.toLowerCase();
-
-        if (lowerTarget.includes(lowerQuery))
-            return 1000 + (100 - target.length);
-
-        let queryIndex = 0, score = 0, consecutive = 0, maxConsecutive = 0;
-        for (let i = 0; i < lowerTarget.length && queryIndex < lowerQuery.length; i++) {
-            if (lowerTarget[i] === lowerQuery[queryIndex]) {
-                queryIndex++;
-                consecutive++;
-                maxConsecutive = Math.max(maxConsecutive, consecutive);
-                if (i === 0 || " -_".includes(lowerTarget[i - 1]))
-                    score += 10;
-            } else {
-                consecutive = 0;
-            }
-        }
-        return queryIndex === lowerQuery.length ? score + maxConsecutive * 5 : -1;
+        return FuzzySearch.fuzzyScore(query, target);
     }
 
     readonly property var sectionModel: [
@@ -343,45 +321,19 @@ Rectangle {
 
                                     Text {
                                         id: iconText
-                                        text: sidebarButton.modelData.isIcon ? sidebarButton.modelData.icon : ""
+                                        text: sidebarButton.modelData.icon
                                         font.family: Icons.font
                                         font.pixelSize: 20
                                         color: sidebarButton.isActive ? Styling.srItem("overprimary") : Styling.srItem("common")
                                         anchors.verticalCenter: parent.verticalCenter
                                         leftPadding: 10
-                                        visible: sidebarButton.modelData.isIcon && (root.searchQuery.length === 0 || !sidebarButton.modelData.subSection)
+                                        visible: root.searchQuery.length === 0 || !sidebarButton.modelData.subSection
 
                                         Behavior on color {
                                             enabled: Styling.animDuration > 0
                                             ColorAnimation {
                                                 duration: Styling.animDuration
                                                 easing.type: Easing.OutCubic
-                                            }
-                                        }
-                                    }
-
-                                    Item {
-                                        width: 30
-                                        height: 20
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        visible: !sidebarButton.modelData.isIcon && (root.searchQuery.length === 0 || !sidebarButton.modelData.subSection)
-
-                                        Image {
-                                            id: svgIcon
-                                            width: 20
-                                            height: 20
-                                            anchors.centerIn: parent
-                                            anchors.horizontalCenterOffset: 5
-                                            source: !sidebarButton.modelData.isIcon ? sidebarButton.modelData.icon : ""
-                                            sourceSize: Qt.size(width * 2, height * 2)
-                                            fillMode: Image.PreserveAspectFit
-                                            smooth: true
-                                            asynchronous: true
-                                            layer.enabled: true
-                                            layer.effect: MultiEffect {
-                                                brightness: 1.0
-                                                colorization: 1.0
-                                                colorizationColor: sidebarButton.isActive ? Styling.srItem("overprimary") : Styling.srItem("common")
                                             }
                                         }
                                     }

@@ -44,6 +44,7 @@ Singleton {
 
     property var gaps: ({})
     signal layoutModeChanged(string screenName, string layoutName)
+    signal configReloaded()
 
     function gapFor(screenName) {
         return root.gaps[screenName] ?? null;
@@ -389,8 +390,10 @@ end`, reply => {
         function onRawEvent(event) {
             if (root.handleRawEvent(event))
                 return;
-            if (event.name === "configreloaded")
+            if (event.name === "configreloaded") {
                 gapSyncTimer.restart();
+                root.configReloaded();
+            }
             if (!root.ignoredRawEvents[event.name])
                 root.scheduleRefresh();
         }

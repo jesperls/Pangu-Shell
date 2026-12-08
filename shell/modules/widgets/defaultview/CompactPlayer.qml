@@ -27,7 +27,7 @@ Item {
         if (!GlobalStates.wallpaperManager) return "";
         let path = GlobalStates.wallpaperManager.currentWallpaper;
         let frame = GlobalStates.wallpaperManager.getLockscreenFramePath(path);
-        return frame ? "file://" + frame : "";
+        return frame ? Paths.toFileUrl(frame) : "";
     }
 
     readonly property string focusedTitle: {
@@ -215,7 +215,7 @@ Item {
             anchors.leftMargin: (compactPlayer.player !== null || compactPlayer.notchHovered) ? 4 : 0
             anchors.rightMargin: (compactPlayer.player !== null || compactPlayer.notchHovered) ? 4 : 0
             spacing: (compactPlayer.player !== null && compactPlayer.notchHovered) ? 4 : 0
-            layer.enabled: true
+            layer.enabled: visible
             layer.effect: BgShadow {}
             opacity: (compactPlayer.notchHovered && compactPlayer.player) ? 1.0 : 0.0
             visible: opacity > 0
@@ -294,8 +294,6 @@ Item {
                         font.family: Icons.font
                         opacity: ((compactPlayer.player?.canPause || compactPlayer.player?.canPlay || compactPlayer.player?.canTogglePlaying) ?? false) && compactPlayer.notchHovered ? 1.0 : 0.0
                         scale: 1.0
-                        layer.enabled: true
-                        layer.effect: BgShadow {}
                         visible: opacity > 0
                         Behavior on opacity {
                             enabled: Styling.animDuration > 0

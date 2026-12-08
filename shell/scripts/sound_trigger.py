@@ -57,12 +57,32 @@ def _smooth_bands(matrix):
     return out
 
 
+MAX_WAV_FRAMES = SAMPLE_RATE * 60
+
+
+def _stop_proc(proc, timeout=1.0):
+    if proc is None:
+        return
+    if proc.stdout is not None:
+        try:
+            proc.stdout.close()
+        except OSError:
+            pass
+    proc.terminate()
+    try:
+        proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=timeout)
+
+
 def read_wav_mono(path):
     with wave.open(str(path), "rb") as wf:
         channels = wf.getnchannels()
         width = wf.getsampwidth()
         rate = wf.getframerate()
-        raw = wf.readframes(wf.getnframes())
+        max_frames = min(wf.getnframes(), int(rate * 60) if rate > 0 else MAX_WAV_FRAMES)
+        raw = wf.readframes(max_frames)
     if width == 2:
         pcm = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
     elif width == 4:
@@ -545,11 +565,7 @@ def cmd_record(args):
                 print("RMS", round(min(1.0, rms * 4.0), 3), round(total_samples / SAMPLE_RATE, 2), flush=True)
                 last_emit = now
     finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=1.0)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+        _stop_proc(proc, timeout=1.0)
 
     if not chunks:
         return 1
@@ -569,6 +585,7 @@ def cmd_import(args):
         res = subprocess.run(
             [
                 "ffmpeg",
+                "-nostdin",
                 "-v",
                 "error",
                 "-y",
@@ -588,6 +605,7 @@ def cmd_import(args):
                 tmp_name,
             ],
             check=False,
+            timeout=30,
         )
         if res.returncode != 0:
             return res.returncode
@@ -699,11 +717,7 @@ def cmd_monitor(args):
                 procs[src] = subprocess.Popen(_pw_cat_cmd(src), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
                 raw_tails[src] = b""
             elif not needed and proc is not None:
-                proc.terminate()
-                try:
-                    proc.wait(timeout=0.5)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
+                _stop_proc(proc, timeout=0.5)
                 procs.pop(src, None)
                 raw_tails[src] = b""
 
@@ -718,8 +732,8 @@ def cmd_monitor(args):
                 try:
                     st = os.stat(args.config)
                     if st.st_mtime_ns != last_mtime:
-                        next_by_source, cfg_tel = _compile_rules(args.config)
                         last_mtime = st.st_mtime_ns
+                        next_by_source, cfg_tel = _compile_rules(args.config)
                         by_source = next_by_source
                         telemetry = bool(args.telemetry or cfg_tel)
                         active_ids = {r.id for pair in by_source.values() for lst in pair for r in lst}
@@ -798,11 +812,7 @@ def cmd_monitor(args):
                     rolling_scores[rid] *= 0.78
     finally:
         for proc in procs.values():
-            proc.terminate()
-            try:
-                proc.wait(timeout=0.5)
-            except subprocess.TimeoutExpired:
-                proc.kill()
+            _stop_proc(proc, timeout=0.5)
     return 0
 
 

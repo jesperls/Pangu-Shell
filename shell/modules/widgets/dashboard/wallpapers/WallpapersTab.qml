@@ -14,11 +14,10 @@ FocusScope {
     implicitWidth: 800
 
     property string searchText: ""
-    property int selectedIndex: GlobalStates.wallpaperSelectedIndex
+    readonly property int selectedIndex: GlobalStates.wallpaperSelectedIndex
 
     function setSelectedIndex(newIndex: int) {
         GlobalStates.wallpaperSelectedIndex = newIndex;
-        selectedIndex = newIndex;
         selectedPath = filteredWallpapers[newIndex] || "";
     }
 

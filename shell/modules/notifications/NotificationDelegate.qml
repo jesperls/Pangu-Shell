@@ -8,9 +8,6 @@ import qs.modules.theme
 import qs.modules.services
 import qs.modules.components
 import qs.config
-import "./NotificationAnimation.qml"
-import "./NotificationAppIcon.qml"
-import "./NotificationDismissButton.qml"
 import "./notification_utils.js" as NotificationUtils
 
 Item {

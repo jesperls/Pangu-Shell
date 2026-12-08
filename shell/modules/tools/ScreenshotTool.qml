@@ -127,7 +127,7 @@ PanelWindow {
             if (monitorName === screenshotPopup.targetScreen.name) {
                 screenshotPopup._freezeSeq++;
                 previewImage.source = "";
-                previewImage.source = "file://" + encodeURI(path).replace(/#/g, "%23").replace(/\?/g, "%3F") + "?seq=" + screenshotPopup._freezeSeq;
+                previewImage.source = Paths.toFileUrl(path) + "?seq=" + screenshotPopup._freezeSeq;
                 screenshotPopup.state = "active";
                 
                 Screenshot.selectionW = 0;

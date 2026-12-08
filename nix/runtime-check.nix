@@ -8,9 +8,14 @@ pkgs.runCommand "pangu-runtime-check" { nativeBuildInputs = [ pkgs.bash ]; } ''
   for cmd in qs bash find python3 jq grep sed awk pkill pgrep hypridle gtk-launch \
     xdg-terminal-exec matugen mpvpaper grim slurp wl-copy ddcutil brightnessctl \
     tesseract zbarimg swappy notify-send wtype mpv ydotool pw-cat \
-    nmcli bluetoothctl hyprpicker hyprsunset playerctl gpu-screen-recorder tmux wpctl; do
+    hyprsunset gpu-screen-recorder tmux; do
     command -v "$cmd" >/dev/null || { echo "Pangu runtime is missing: $cmd" >&2; exit 1; }
   done
+  PATH=${lib.makeBinPath pangu.hyprlandInputs}
+  for cmd in grim gtk-launch notify-send playerctl wpctl wl-copy xdg-terminal-exec xdg-open; do
+    command -v "$cmd" >/dev/null || { echo "Pangu hyprland runtime is missing: $cmd" >&2; exit 1; }
+  done
+  export PATH=${lib.makeBinPath pangu.runtimeInputs}
   python3 -c "import numpy"
   ${lib.getExe pangu} help >/dev/null
 

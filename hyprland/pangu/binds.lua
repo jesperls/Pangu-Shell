@@ -281,13 +281,6 @@ if gestures.overview_swipe == true or gestures.scratchpad_swipe == true then
   })
 end
 
-local dataHome = os.getenv("XDG_DATA_HOME") or ((os.getenv("HOME") or "/nonexistent") .. "/.local/share")
-local macroChunk = loadfile(dataHome .. "/pangu/macros.lua")
-if macroChunk then
-  local ok, err = pcall(macroChunk)
-  if not ok then
-    io.stderr:write("pangu: failed to apply macros.lua: " .. tostring(err) .. "\n")
-  end
-end
+require("pangu.load_optional")("macros.lua")
 
 return true

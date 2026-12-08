@@ -31,7 +31,9 @@ end
 local function encode(value, out)
   local t = type(value)
   if t == "number" then
-    if value % 1 == 0 and value < 2 ^ 53 and value > -2 ^ 53 then
+    if value ~= value or value == math.huge or value == -math.huge then
+      out[#out + 1] = "nil"
+    elseif value % 1 == 0 and value < 2 ^ 53 and value > -2 ^ 53 then
       out[#out + 1] = string.format("%.0f", value)
     else
       out[#out + 1] = string.format("%.14g", value)

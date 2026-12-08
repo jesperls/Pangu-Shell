@@ -6,11 +6,12 @@ import subprocess
 import sys
 
 from media_cache import current, frame_command, render_atomic
+from wallpaper_files import VIDEO_EXTENSIONS
 
 
 def generate(source_path, cache):
     source = Path(source_path).expanduser()
-    if source.suffix.lower() not in {'.mp4', '.webm', '.mov', '.avi', '.mkv', '.gif'}:
+    if source.suffix.lower() not in (VIDEO_EXTENSIONS | {'.gif'}):
         return
     destination = Path(cache) / 'lockscreen' / (hashlib.md5(str(source).encode()).hexdigest() + '.jpg')
     if not current(source, destination):

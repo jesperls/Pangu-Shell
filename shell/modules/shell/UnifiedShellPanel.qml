@@ -50,26 +50,26 @@ PanelWindow {
         return Config.enabledForScreen(Config.dock.screenList, targetScreen.name);
     }
 
-    readonly property alias barPosition: barContent.barPosition
-    readonly property alias barPinned: barContent.pinned
-    readonly property alias barHoverActive: barContent.hoverActive
-    readonly property bool barReveal: barEnabled && barContent.reveal
-    readonly property alias barTargetWidth: barContent.barTargetWidth
-    readonly property alias barTargetHeight: barContent.barTargetHeight
-    readonly property alias barOuterMargin: barContent.baseOuterMargin
+    readonly property string barPosition: barLoader.item?.barPosition ?? (Config.bar?.position ?? "top")
+    readonly property bool barPinned: barLoader.item?.pinned ?? (Config.bar?.pinnedOnStartup ?? true)
+    readonly property bool barHoverActive: barLoader.item?.hoverActive ?? false
+    readonly property bool barReveal: barEnabled && (barLoader.item?.reveal ?? false)
+    readonly property int barTargetWidth: barLoader.item?.barTargetWidth ?? 0
+    readonly property int barTargetHeight: barLoader.item?.barTargetHeight ?? 0
+    readonly property int barOuterMargin: barLoader.item?.baseOuterMargin ?? 0
 
-    readonly property alias dockPosition: dockContent.position
-    readonly property alias dockPinned: dockContent.pinned
-    readonly property bool dockReveal: dockEnabled && dockContent.reveal
-    readonly property int dockHeight: dockContent.dockSize + dockContent.totalMargin
+    readonly property string dockPosition: dockLoader.item?.position ?? (Config.dock?.position ?? "bottom")
+    readonly property bool dockPinned: dockLoader.item?.pinned ?? (Config.dock?.pinnedOnStartup ?? false)
+    readonly property bool dockReveal: dockEnabled && (dockLoader.item?.reveal ?? false)
+    readonly property int dockHeight: dockLoader.item ? (dockLoader.item.dockSize + dockLoader.item.totalMargin) : 0
 
     readonly property alias notchHoverActive: notchContent.hoverActive
     readonly property alias notchOpen: notchContent.screenNotchOpen
     readonly property alias notchReveal: notchContent.reveal
 
-    readonly property alias pinned: barContent.pinned
-    readonly property bool reveal: barEnabled ? barContent.reveal : false
-    readonly property alias hoverActive: barContent.hoverActive
+    readonly property bool pinned: barPinned
+    readonly property bool reveal: barReveal
+    readonly property bool hoverActive: barHoverActive
 
     readonly property bool hasFullscreenWindow: Compositor.hasFullscreenWindow(targetScreen)
 
@@ -82,7 +82,8 @@ PanelWindow {
         registeredScreenName = targetScreen.name;
         Visibilities.registerBarPanel(screen.name, unifiedPanel);
         Visibilities.registerNotchPanel(screen.name, unifiedPanel);
-        Visibilities.registerDockPanel(screen.name, dockContent);
+        if (dockLoader.item)
+            Visibilities.registerDockPanel(screen.name, dockLoader.item);
         Visibilities.registerNotch(screen.name, notchContent.notchContainerRef);
     }
 
@@ -91,7 +92,7 @@ PanelWindow {
         if (!name) return;
         if (Visibilities.barPanels[name] === unifiedPanel) Visibilities.unregisterBarPanel(name);
         if (Visibilities.notchPanels[name] === unifiedPanel) Visibilities.unregisterNotchPanel(name);
-        if (Visibilities.dockPanels[name] === dockContent) Visibilities.unregisterDockPanel(name);
+        if (dockLoader.item && Visibilities.dockPanels[name] === dockLoader.item) Visibilities.unregisterDockPanel(name);
         if (Visibilities.notches[name] === notchContent.notchContainerRef) Visibilities.unregisterNotch(name);
     }
 
@@ -104,16 +105,16 @@ PanelWindow {
         item: unifiedPanel.needsFullScreenInput ? fullScreenMask : null
         regions: [
             Region {
-                item: barContent.visible ? barContent.barHitbox : null
+                item: barLoader.item ? barLoader.item.barHitbox : null
             },
             Region {
-                item: (barContent.visible && barContent.splitActive) ? barContent.barHitboxRight : null
+                item: (barLoader.item && barLoader.item.splitActive) ? barLoader.item.barHitboxRight : null
             },
             Region {
                 item: notchContent.notchHitbox
             },
             Region {
-                item: dockContent.visible ? dockContent.dockHitbox : null
+                item: dockLoader.item ? dockLoader.item.dockHitbox : null
             }
         ]
     }
@@ -159,20 +160,34 @@ PanelWindow {
             }
         }
 
-        BarContent {
-            id: barContent
+        Loader {
+            id: barLoader
             anchors.fill: parent
-            screen: unifiedPanel.targetScreen
             z: 2
-            visible: unifiedPanel.barEnabled
+            active: unifiedPanel.barEnabled
+            sourceComponent: BarContent {
+                anchors.fill: parent
+                screen: unifiedPanel.targetScreen
+            }
         }
 
-        DockContent {
-            id: dockContent
+        Loader {
+            id: dockLoader
             anchors.fill: parent
-            screen: unifiedPanel.targetScreen
             z: 3
-            visible: unifiedPanel.dockEnabled
+            active: unifiedPanel.dockEnabled
+            onItemChanged: {
+                const name = unifiedPanel.registeredScreenName || unifiedPanel.targetScreen?.name || "";
+                if (!name) return;
+                if (item)
+                    Visibilities.registerDockPanel(name, item);
+                else
+                    Visibilities.unregisterDockPanel(name);
+            }
+            sourceComponent: DockContent {
+                anchors.fill: parent
+                screen: unifiedPanel.targetScreen
+            }
         }
 
         NotchContent {

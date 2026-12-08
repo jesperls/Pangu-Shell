@@ -17,11 +17,8 @@ StyledRect {
     property int expandedPanel: -1
     
     onVisibleChanged: {
-        if (!visible) {
+        if (!visible)
             root.expandedPanel = -1;
-        } else {
-            BluetoothService.initialize();
-        }
     }
     
     Behavior on implicitHeight {

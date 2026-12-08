@@ -894,12 +894,10 @@ const staleClients = [{title: "Pangu Settings", nativeToplevel: oldToplevel, add
 const placementContext = {
     root: {},
     clientsBeforeMapping: [oldToplevel],
-    settingsWindow: {title: "Pangu Settings"},
-    settingsTab: {focusSearchInput() {}},
-    GlobalStates: {settingsTargetWorkspaceId: 2},
+    managedWindow: {title: "Pangu Settings", targetWorkspaceId: 2, placed() {}},
     Compositor: {clients: {values: staleClients}, dispatch(command) { placementCalls.push(command); }}
 };
-serviceFunctions('../widgets/config/SettingsWindow.qml', ['placeOnTargetWorkspace'], placementContext);
+serviceFunctions('../components/ManagedFloatingWindow.qml', ['placeOnTargetWorkspace'], placementContext);
 assert.equal(placementContext.placeOnTargetWorkspace(), false);
 assert.equal(placementCalls.length, 0);
 placementContext.Compositor.clients.values = staleClients.map(client => ({...client}));

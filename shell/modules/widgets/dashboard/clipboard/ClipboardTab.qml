@@ -1887,7 +1887,7 @@ Item {
                                 } else if (isImageFile && !isGifImage) {
                                     var content = root.safeCurrentContent;
                                     var filePath = root.getFilePathFromUri(content);
-                                    return filePath ? "file://" + encodeURI(filePath).replace(/#/g, "%23").replace(/\?/g, "%3F") : "";
+                                    return Paths.toFileUrl(filePath);
                                 }
                             }
                             return "";
@@ -1934,7 +1934,7 @@ Item {
                                 } else if (isImageFile) {
                                     var content = root.safeCurrentContent;
                                     var filePath = root.getFilePathFromUri(content);
-                                    return filePath ? "file://" + filePath : "";
+                                    return Paths.toFileUrl(filePath);
                                 }
                             }
                             return "";
@@ -2891,7 +2891,7 @@ Item {
                                             };
                                         } else if (item.isImage && item.binaryPath) {
                                             return {
-                                                "text/uri-list": "file://" + item.binaryPath
+                                                "text/uri-list": Paths.toFileUrl(item.binaryPath)
                                             };
                                         } else {
                                             return {

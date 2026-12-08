@@ -22,6 +22,8 @@ FileView {
         root.data = root.normalize ? root.normalize(value) : ((value && typeof value === "object" && !Array.isArray(value)) ? value : {});
         root.ready = true;
         root.dataLoaded();
+        if (root.savePending && root.directoryReady)
+            Qt.callLater(root.save);
     }
 
     onLoaded: {
@@ -35,7 +37,7 @@ FileView {
     onLoadFailed: if (root.directoryReady) root.finish(null)
 
     function save() {
-        if (!root.directoryReady) {
+        if (!root.ready || !root.directoryReady) {
             root.savePending = true;
             return;
         }
@@ -54,8 +56,6 @@ FileView {
             if (code !== 0) {
                 console.warn("Cannot create JSON store directory:", root.filePath);
                 root.finish(null);
-            } else if (root.savePending) {
-                Qt.callLater(root.save);
             }
         }
     }

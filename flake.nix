@@ -77,11 +77,21 @@
           pangu = self.packages.${system}.pangu;
           runner = pkgs.writeShellApplication {
             name = "pangu-dev";
-            runtimeInputs = pangu.runtimeInputs ++ [
-              pangu
-              pkgs.qt6.qtshadertools
-            ];
-            text = builtins.readFile ./scripts/dev.sh;
+            runtimeInputs = [ ];
+            text = ''
+              export PANGU_USER_PATH="''${PANGU_USER_PATH:-''${PATH:-}}"
+              export PATH="${
+                lib.makeBinPath [
+                  pkgs.bash
+                  pkgs.coreutils
+                  pkgs.findutils
+                  pkgs.systemd
+                  pkgs.qt6.qtshadertools
+                  pangu
+                ]
+              }''${PATH:+:$PATH}"
+            ''
+            + builtins.readFile ./scripts/dev.sh;
           };
         in
         {

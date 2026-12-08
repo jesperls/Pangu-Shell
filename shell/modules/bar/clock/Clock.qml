@@ -235,6 +235,15 @@ Item {
         }
     }
 
+    Connections {
+        target: PomodoroService
+        function onRequestPopupOpen() {
+            const name = root.bar?.screenName ?? "";
+            if (!name || Compositor.focusedMonitor?.name === name)
+                clockPopup.open();
+        }
+    }
+
     BarPopup {
         id: clockPopup
         anchorItem: buttonBg
@@ -242,8 +251,8 @@ Item {
         variant: "transparent"
         popupPadding: 0
 
-        contentWidth: popupColumn.width
-        contentHeight: popupColumn.height
+        contentWidth: popupLoader.item ? popupLoader.item.width : 316
+        contentHeight: popupLoader.item ? popupLoader.item.height : 200
 
         onIsOpenChanged: {
             if (isOpen && !WeatherService.dataAvailable) {
@@ -251,9 +260,13 @@ Item {
             }
         }
 
-        Column {
-            id: popupColumn
-            spacing: 4
+        Loader {
+            id: popupLoader
+            active: clockPopup.visible
+            sourceComponent: Component {
+                Column {
+                    id: popupColumn
+                    spacing: 4
 
             StyledRect {
                 id: calendarWrapper
@@ -665,6 +678,8 @@ Item {
                     width: 300
                     screenName: root.bar?.screenName ?? ""
                     onRequestPopupOpen: clockPopup.open()
+                }
+            }
                 }
             }
         }

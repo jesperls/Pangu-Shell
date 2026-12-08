@@ -1352,7 +1352,8 @@ ShellRoot {
             root = Path(directory)
             for folder in ("config", "modules/theme", "modules/components"):
                 (root / folder).mkdir(parents=True)
-            (root / "config/qmldir").write_text("singleton Config 1.0 Config.qml\n")
+            (root / "config/qmldir").write_text("singleton Config 1.0 Config.qml\nsingleton Paths 1.0 Paths.qml\n")
+            shutil.copy(SHELL / "config/Paths.qml", root / "config/Paths.qml")
             (root / "config/Config.qml").write_text('''pragma Singleton
 import QtQuick
 QtObject {
@@ -1716,7 +1717,8 @@ Item {
             root = Path(directory)
             for name in ("config", "modules/theme", "modules/components", "modules/globals", "modules/services", "modules/widgets/macros"):
                 (root / name).mkdir(parents=True)
-            (root / "config/qmldir").write_text("singleton Config 1.0 Config.qml\n")
+            (root / "config/qmldir").write_text("singleton Config 1.0 Config.qml\nsingleton Paths 1.0 Paths.qml\n")
+            shutil.copy(SHELL / "config/Paths.qml", root / "config/Paths.qml")
             (root / "config/Config.qml").write_text(
                 'pragma Singleton\nimport QtQuick\nQtObject {\n'
                 '    property var theme: ({font: "Sans", monoFont: "Monospace", fontSize: 12, lightMode: false})\n'

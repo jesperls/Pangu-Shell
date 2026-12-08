@@ -94,6 +94,12 @@ Item {
             maskThresholdMin: 0.5
             maskThresholdMax: 1.0
             maskSpreadAtMin: 1.0
+            shadowEnabled: Config.showBackground && (Config.theme?.shadowOpacity ?? 0) > 0
+            shadowHorizontalOffset: Config.theme?.shadowXOffset ?? 0
+            shadowVerticalOffset: Config.theme?.shadowYOffset ?? 4
+            shadowBlur: Config.theme?.shadowBlur ?? 0.5
+            shadowColor: Colors.resolve(Config.theme?.shadowColor ?? "shadow")
+            shadowOpacity: Config.theme?.shadowOpacity ?? 0.5
         }
     }
 
@@ -221,7 +227,7 @@ Item {
             anchors.fill: parent
             clip: false
             enableBorder: true
-            enableShadow: false
+            enableShadow: visible && Config.showBackground
             animateRadius: false
             backgroundOpacity: notchContainer.dashboardBgOpacity
 

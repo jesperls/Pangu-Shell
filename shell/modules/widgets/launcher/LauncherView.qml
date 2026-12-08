@@ -27,11 +27,12 @@ Rectangle {
     focus: true
 
     property int leftPanelWidth: isCompact ? 464 : 300
-    property int currentTab: GlobalStates.widgetsTabCurrentIndex
+    readonly property int currentTab: GlobalStates.widgetsTabCurrentIndex
     property bool prefixDisabled: false
 
     onCurrentTabChanged: {
-        GlobalStates.widgetsTabCurrentIndex = currentTab;
+        if (currentTab !== 0)
+            prefixDisabled = false;
         focusSearchInput();
     }
 
@@ -376,13 +377,13 @@ Rectangle {
             let detectedTab = detectPrefix(searchText);
             if (detectedTab !== currentTab) {
                 if (detectedTab === 0) {
-                    currentTab = 0;
+                    GlobalStates.widgetsTabCurrentIndex = 0;
                     prefixDisabled = false;
                     Qt.callLater(() => {
                         appLauncher.focusSearchInput();
                     });
                 } else {
-                    currentTab = detectedTab;
+                    GlobalStates.widgetsTabCurrentIndex = detectedTab;
 
                     let prefixLength = 0;
                     if (searchText.startsWith(Config.prefix.clipboard + " "))
@@ -1146,14 +1147,14 @@ Rectangle {
 
         Loader {
             id: clipboardLoader
-            active: currentTab === 1 || item !== null
+            active: currentTab === 1
             sourceComponent: Component {
                 ClipboardTab {
                     leftPanelWidth: root.leftPanelWidth
                     prefixIcon: Icons.clipboard
                     onBackspaceOnEmpty: {
                         prefixDisabled = true;
-                        currentTab = 0;
+                        GlobalStates.widgetsTabCurrentIndex = 0;
                         GlobalStates.launcherSearchText = Config.prefix.clipboard + " ";
                         root.focusSearchInput();
                     }
@@ -1173,7 +1174,7 @@ Rectangle {
             id: emojiLoader
             Layout.fillWidth: true
             Layout.fillHeight: true
-            active: currentTab === 2 || item !== null
+            active: currentTab === 2
             sourceComponent: Component {
                 EmojiTab {
                     anchors.fill: parent
@@ -1181,7 +1182,7 @@ Rectangle {
                     prefixIcon: Icons.emoji
                     onBackspaceOnEmpty: {
                         prefixDisabled = true;
-                        currentTab = 0;
+                        GlobalStates.widgetsTabCurrentIndex = 0;
                         GlobalStates.launcherSearchText = Config.prefix.emoji + " ";
                         root.focusSearchInput();
                     }
@@ -1198,14 +1199,14 @@ Rectangle {
             id: tmuxLoader
             Layout.fillWidth: true
             Layout.fillHeight: true
-            active: currentTab === 3 || item !== null
+            active: currentTab === 3
             sourceComponent: Component {
                 TmuxTab {
                     leftPanelWidth: root.leftPanelWidth
                     prefixIcon: Icons.terminal
                     onBackspaceOnEmpty: {
                         prefixDisabled = true;
-                        currentTab = 0;
+                        GlobalStates.widgetsTabCurrentIndex = 0;
                         GlobalStates.launcherSearchText = Config.prefix.tmux + " ";
                         root.focusSearchInput();
                     }
@@ -1222,7 +1223,7 @@ Rectangle {
             id: notesLoader
             Layout.fillWidth: true
             Layout.fillHeight: true
-            active: currentTab === 4 || item !== null
+            active: currentTab === 4
             sourceComponent: Component {
                 NotesTab {
                     anchors.fill: parent
@@ -1230,7 +1231,7 @@ Rectangle {
                     prefixIcon: Icons.note
                     onBackspaceOnEmpty: {
                         prefixDisabled = true;
-                        currentTab = 0;
+                        GlobalStates.widgetsTabCurrentIndex = 0;
                         GlobalStates.launcherSearchText = Config.prefix.notes + " ";
                         root.focusSearchInput();
                     }

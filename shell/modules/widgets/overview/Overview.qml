@@ -9,6 +9,7 @@ import qs.modules.theme
 import qs.modules.components
 import qs.modules.services
 import qs.config
+import "../../components/fuzzy_search.js" as FuzzySearch
 
 
 
@@ -51,51 +52,11 @@ Item {
     onWindowListChanged: updateMatchingWindows()
 
     function fuzzyMatch(query, target) {
-        if (query.length === 0)
-            return true;
-        if (target.length === 0)
-            return false;
-
-        let queryIndex = 0;
-        for (let i = 0; i < target.length && queryIndex < query.length; i++) {
-            if (target[i] === query[queryIndex]) {
-                queryIndex++;
-            }
-        }
-        return queryIndex === query.length;
+        return FuzzySearch.fuzzyMatch(query, target);
     }
 
     function fuzzyScore(query, target) {
-        if (query.length === 0)
-            return 0;
-        if (target.length === 0)
-            return -1;
-
-        if (target.includes(query))
-            return 1000 + (100 - target.length);
-
-        let queryIndex = 0;
-        let consecutiveMatches = 0;
-        let maxConsecutive = 0;
-        let score = 0;
-
-        for (let i = 0; i < target.length && queryIndex < query.length; i++) {
-            if (target[i] === query[queryIndex]) {
-                queryIndex++;
-                consecutiveMatches++;
-                maxConsecutive = Math.max(maxConsecutive, consecutiveMatches);
-                if (i === 0 || target[i - 1] === ' ' || target[i - 1] === '-' || target[i - 1] === '_') {
-                    score += 10;
-                }
-            } else {
-                consecutiveMatches = 0;
-            }
-        }
-
-        if (queryIndex !== query.length)
-            return -1;
-
-        return score + maxConsecutive * 5;
+        return FuzzySearch.fuzzyScore(query, target);
     }
 
     function updateMatchingWindows() {
@@ -234,7 +195,7 @@ Item {
                                     return GlobalStates.wallpaperManager.getLockscreenFramePath(GlobalStates.wallpaperManager.currentWallpaper);
                                 }
 
-                                source: lockscreenFramePath ? "file://" + lockscreenFramePath : ""
+                                source: Paths.toFileUrl(lockscreenFramePath)
                             }
 
                             MouseArea {

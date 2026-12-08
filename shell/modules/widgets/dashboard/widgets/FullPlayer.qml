@@ -33,7 +33,7 @@ StyledRect {
         if (!GlobalStates.wallpaperManager) return "";
         let path = GlobalStates.wallpaperManager.currentWallpaper;
         let frame = GlobalStates.wallpaperManager.getLockscreenFramePath(path);
-        return frame ? "file://" + frame : "";
+        return Paths.toFileUrl(frame);
     }
     property bool hasActivePlayer: MprisController.activePlayer !== null
     property bool isSeeking: false

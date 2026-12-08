@@ -71,10 +71,10 @@ def fetch_youtube_metadata(url, timeout=5):
         oembed_url = f"https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={video_id}&format=json"
 
         req = urllib.request.Request(oembed_url)
-        with urllib.request.urlopen(req, timeout=timeout) as response:
+        with urllib.request.build_opener(_SafeRedirect()).open(req, timeout=timeout) as response:
             data = json.loads(response.read(256 * 1024).decode("utf-8"))
 
-        thumbnail = data.get("thumbnail_url", "")
+        thumbnail = _safe_http_asset(data.get("thumbnail_url", ""), oembed_url)
 
         return {
             "title": data.get("title", ""),
@@ -97,7 +97,7 @@ def fetch_twitter_metadata(url, timeout=5):
         oembed_url = f"https://publish.twitter.com/oembed?url={quote(url)}"
 
         req = urllib.request.Request(oembed_url)
-        with urllib.request.urlopen(req, timeout=timeout) as response:
+        with urllib.request.build_opener(_SafeRedirect()).open(req, timeout=timeout) as response:
             data = json.loads(response.read(256 * 1024).decode("utf-8"))
 
         return {
@@ -194,7 +194,7 @@ class MetaTagParser(HTMLParser):
             content = attrs_dict.get("content") or ""
 
             if "property" in attrs_dict and content:
-                prop = attrs_dict["property"]
+                prop = (attrs_dict["property"] or "").lower()
 
                 if prop == "og:title":
                     self.metadata["title"] = content
@@ -210,7 +210,7 @@ class MetaTagParser(HTMLParser):
                     self.metadata["type"] = content
 
             if "name" in attrs_dict and content:
-                name = attrs_dict["name"]
+                name = (attrs_dict["name"] or "").lower()
 
                 if name == "twitter:title" and not self.metadata["title"]:
                     self.metadata["title"] = content
@@ -355,7 +355,10 @@ def main():
         sys.exit(1)
 
     url = sys.argv[1]
-    timeout = int(sys.argv[2]) if len(sys.argv) > 2 else 5
+    try:
+        timeout = max(1, min(30, int(sys.argv[2]))) if len(sys.argv) > 2 else 5
+    except ValueError:
+        timeout = 5
 
     result = fetch_preview(url, timeout)
     print(json.dumps(result, ensure_ascii=False))

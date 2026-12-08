@@ -6,21 +6,14 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import qs.modules.bar
-import qs.modules.bar.workspaces
-import qs.modules.notifications
-
-import qs.modules.notch
 import qs.modules.widgets.overview
 import qs.modules.widgets.cheatsheet
 import qs.modules.widgets.dashboard.wallpapers
 import qs.modules.services
 import qs.modules.corners
-import qs.modules.frame
 import qs.modules.components
 import qs.modules.theme
 import qs.modules.lockscreen
-import qs.modules.dock
 import qs.modules.globals
 import qs.modules.shell
 import qs.config

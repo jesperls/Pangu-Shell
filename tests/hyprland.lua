@@ -250,6 +250,9 @@ end
 package.preload["pangu.popout"] = function()
   return {}
 end
+package.preload["pangu.load_optional"] = function()
+  return dofile(source .. "/load_optional.lua")
+end
 dofile(source .. "/binds.lua")
 assert(bind_flags["Mouse: drag window"] ~= nil and bind_flags["Mouse: resize window"] ~= nil, "Missing primary mouse binds")
 assert(bind_flags["Mouse: drag window (side button)"] == nil, "Side mouse buttons must stay unbound by default")

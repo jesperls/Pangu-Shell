@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 
-set -u
+set -euo pipefail
 
-DEFAULT_WORKSHOP_DIR="$HOME/.local/share/Steam/steamapps/workshop/content/431960"
+DEFAULT_WORKSHOP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/Steam/steamapps/workshop/content/431960"
 GUI_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/Linux Wallpaper Engine"
 PREVIEW_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/pangu/we_previews"
 
@@ -14,14 +14,16 @@ cmd_scan() {
     mkdir -p "$PREVIEW_CACHE_DIR"
 
     local project wall preview cached title
+    declare -A seen_previews=()
     for project in "$dir"/*/project.json; do
         [ -f "$project" ] || continue
         wall=$(dirname "$project")
+        [[ "$wall" != *'|'* ]] || continue
 
-        title=$(jq -r '.title // empty | gsub("[\\n|]"; " ")' "$project" 2>/dev/null)
+        title=$(jq -r '.title // empty | gsub("[\\n|]"; " ")' "$project" 2>/dev/null || true)
         [ -n "$title" ] || title=$(basename "$wall")
 
-        preview=$(jq -r '.preview // empty' "$project" 2>/dev/null)
+        preview=$(jq -r '.preview // empty' "$project" 2>/dev/null || true)
         if [ -z "$preview" ] || [ ! -f "$wall/$preview" ]; then
             preview=""
             for cand in preview.jpg preview.png preview.gif preview.jpeg; do
@@ -33,7 +35,10 @@ cmd_scan() {
         fi
         [ -n "$preview" ] || continue
 
-        cached="$PREVIEW_CACHE_DIR/$(basename "$wall").jpg"
+        local base_name
+        base_name="$(basename "$wall").jpg"
+        cached="$PREVIEW_CACHE_DIR/$base_name"
+        seen_previews["$base_name"]=1
         if [ ! -f "$cached" ] || [ "$wall/$preview" -nt "$cached" ]; then
             local src_img="$wall/$preview"
             if [[ "$preview" != *'['* && "$preview" != *']'* ]]; then
@@ -43,9 +48,21 @@ cmd_scan() {
         fi
         echo "$wall|$cached|$title"
     done
+
+    local stale
+    for stale in "$PREVIEW_CACHE_DIR"/*.jpg; do
+        [ -f "$stale" ] || continue
+        if [ -z "${seen_previews[$(basename "$stale")]:-}" ]; then
+            rm -f -- "$stale"
+        fi
+    done
 }
 
 cmd_apply() {
+    if [ "$#" -lt 2 ] || [ -z "$1" ] || [ -z "$2" ]; then
+        echo "usage: $0 apply <dir> <screen>" >&2
+        exit 1
+    fi
     local wall_dir="$1"
     local screen="$2"
 
@@ -114,14 +131,20 @@ cmd_apply() {
     fi
 
     if [ -z "$assets_dir" ]; then
-        assets_dir="$HOME/.local/share/Steam/steamapps/common/wallpaper_engine/assets"
+        assets_dir="${XDG_DATA_HOME:-$HOME/.local/share}/Steam/steamapps/common/wallpaper_engine/assets"
     fi
     [ -d "$assets_dir" ] && args+=(--assets-dir "$assets_dir")
 
-    local property
-    while IFS= read -r -d '' property; do
-        args+=(--set-property "$property")
-    done < <(python3 "$(dirname -- "${BASH_SOURCE[0]}")/wallpaper_properties.py" arguments "$wall_dir")
+    local prop_tmp property
+    prop_tmp="$(mktemp)"
+    if python3 "$(dirname -- "${BASH_SOURCE[0]}")/wallpaper_properties.py" arguments "$wall_dir" >"$prop_tmp"; then
+        while IFS= read -r -d '' property; do
+            args+=(--set-property "$property")
+        done <"$prop_tmp"
+    else
+        echo "wallpaperengine: failed to read property overrides for $wall_dir" >&2
+    fi
+    rm -f -- "$prop_tmp"
 
     exec linux-wallpaperengine "${args[@]}"
 }

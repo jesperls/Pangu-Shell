@@ -179,6 +179,7 @@ local float_win = {
   stable_id = "w1",
   floating = true,
   pinned = false,
+  fullscreen = 2,
   at = { x = 300, y = 250 },
   size = { x = 800, y = 600 },
   workspace = dp2.active_workspace,
@@ -186,6 +187,7 @@ local float_win = {
 }
 popout.toggle(float_win)
 assert(dispatches[1].kind == "fullscreen_state", "pin must drop fullscreen before floating/pinning")
+assert(dispatches[2].kind == "set_prop" and dispatches[2].args.prop == "sync_fullscreen", "dropping fullscreen must restore sync_fullscreen")
 assert(float_win.pinned and float_win.size.x == 640 and float_win.at.x == 5120 - 640 - 20)
 popout.toggle(float_win)
 assert(not float_win.pinned and float_win.size.x == 800 and float_win.at.x == 300, "unpin must restore saved floating geometry")
@@ -369,6 +371,9 @@ package.preload["pangu.popout"] = function()
     toggle_scratchpad = function() end,
     toggle_app_scratchpad = function() end,
   }
+end
+package.preload["pangu.load_optional"] = function()
+  return dofile(source .. "/load_optional.lua")
 end
 
 local captured_cfg

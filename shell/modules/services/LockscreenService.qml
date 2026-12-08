@@ -82,7 +82,7 @@ Singleton {
     Process {
         id: bootProbe
         running: true
-        command: ["mkdir", "--", (Quickshell.env("XDG_RUNTIME_DIR") || (typeof Paths !== "undefined" ? Paths.cacheDir : "/tmp")) + "/pangu-session-started"]
+        command: ["mkdir", "--", Paths.runtimeHome + "/pangu-session-started"]
         onExited: code => {
             root._firstStartOfSession = code === 0;
             root.maybeBootLock();

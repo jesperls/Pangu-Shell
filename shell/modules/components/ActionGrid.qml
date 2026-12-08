@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
 import Quickshell
-import Quickshell.Io
 import qs.modules.theme
 import qs.modules.components
 import qs.config
@@ -230,17 +229,11 @@ FocusScope {
                         enabled: !delegateWrapper.isSeparator && (modelData.enabled !== undefined ? modelData.enabled : true)
                         opacity: enabled ? 1.0 : 0.5
 
-                        Process {
-                            id: commandProcess
-                            command: ["bash", "-c", typeof delegateWrapper.actionModel.command === "string" ? delegateWrapper.actionModel.command : ""]
-                            running: false
-                        }
-
                         function triggerAction() {
                             if (!enabled) return;
                             root.actionTriggered(delegateWrapper.actionModel);
                             if (typeof delegateWrapper.actionModel.command === "string" && delegateWrapper.actionModel.command.length > 0) {
-                                commandProcess.running = true;
+                                Quickshell.execDetached(["bash", "-c", delegateWrapper.actionModel.command]);
                             }
                         }
 

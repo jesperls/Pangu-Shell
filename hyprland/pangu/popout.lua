@@ -133,6 +133,14 @@ if hl.on then
   end)
 end
 
+local function clear_fullscreen(window)
+  if (window.fullscreen or 0) == 0 and (window.fullscreen_client or 0) == 0 then
+    return
+  end
+  hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 0, client = 0, window = window })) -- float/pin refuse fullscreen windows
+  hl.dispatch(hl.dsp.window.set_prop({ prop = "sync_fullscreen", value = "1", window = window }))
+end
+
 local function pin(window)
   local workspace = window.workspace
   local monitor = (workspace and workspace.monitor) or window.monitor or hl.get_active_monitor()
@@ -145,7 +153,7 @@ local function pin(window)
     end
   end
 
-  hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 0, client = 0, window = window })) -- float/pin refuse fullscreen windows
+  clear_fullscreen(window)
 
   if window.floating and not home then
     local at = type(window.at) == "table" and window.at or nil
@@ -182,7 +190,7 @@ local function pin(window)
 end
 
 local function unpin(window)
-  hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 0, client = 0, window = window })) -- unpin refuses fullscreen windows
+  clear_fullscreen(window)
   hl.dispatch(hl.dsp.window.pin({ action = "disable", window = window }))
 
   local home = origin(window)
@@ -266,6 +274,31 @@ function M.toggle_special(name, custom_size)
   end
 end
 
+local function stash_to_special(window, name, custom_size)
+  if window.pinned or window.pin_fullscreened then
+    unpin(window)
+  end
+  clear_fullscreen(window)
+
+  if not window.floating then
+    hl.dispatch(hl.dsp.window.tag({ tag = "+" .. SCRATCHPAD_TILED_TAG, window = window }))
+    hl.dispatch(hl.dsp.window.float({ action = "enable", window = window }))
+  end
+
+  local mon = window.monitor or hl.get_active_monitor()
+  local area = monitor_work_area(mon)
+  local size = custom_size or M.scratchpad_size
+  if area then
+    local x, y, w, h = clamped_centered_geometry(area, size.x, size.y)
+    hl.dispatch(hl.dsp.window.resize({ x = w, y = h, window = window }))
+    hl.dispatch(hl.dsp.window.move({ x = x, y = y, window = window }))
+  else
+    hl.dispatch(hl.dsp.window.resize({ x = size.x, y = size.y, window = window }))
+  end
+
+  hl.dispatch(hl.dsp.window.move({ workspace = "special:" .. name, follow = false, window = window }))
+end
+
 function M.toggle_scratchpad(window, name, custom_size)
   name = name or "scratchpad"
   window = window or hl.get_active_window()
@@ -293,28 +326,7 @@ function M.toggle_scratchpad(window, name, custom_size)
     return
   end
 
-  if window.pinned or window.pin_fullscreened then
-    unpin(window)
-  end
-  hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 0, client = 0, window = window }))
-
-  if not window.floating then
-    hl.dispatch(hl.dsp.window.tag({ tag = "+" .. SCRATCHPAD_TILED_TAG, window = window }))
-    hl.dispatch(hl.dsp.window.float({ action = "enable", window = window }))
-  end
-
-  local mon = window.monitor or hl.get_active_monitor()
-  local area = monitor_work_area(mon)
-  local size = custom_size or M.scratchpad_size
-  if area then
-    local x, y, w, h = clamped_centered_geometry(area, size.x, size.y)
-    hl.dispatch(hl.dsp.window.resize({ x = w, y = h, window = window }))
-    hl.dispatch(hl.dsp.window.move({ x = x, y = y, window = window }))
-  else
-    hl.dispatch(hl.dsp.window.resize({ x = size.x, y = size.y, window = window }))
-  end
-
-  hl.dispatch(hl.dsp.window.move({ workspace = "special:" .. name, follow = false, window = window }))
+  stash_to_special(window, name, custom_size)
 end
 
 function M.toggle_app_scratchpad(spec)
@@ -345,8 +357,16 @@ function M.toggle_app_scratchpad(spec)
   if existing.workspace and existing.workspace.name == special_name then
     M.toggle_special(spec.name, size)
   else
-    M.toggle_scratchpad(existing, spec.name, size)
-    M.toggle_special(spec.name, size)
+    stash_to_special(existing, spec.name, size)
+    local active_mon = hl.get_active_monitor()
+    local already_open = active_mon
+      and active_mon.active_special_workspace
+      and active_mon.active_special_workspace.name == special_name
+    if not already_open then
+      M.toggle_special(spec.name, size)
+    else
+      hl.dispatch(hl.dsp.focus({ window = existing }))
+    end
   end
 end
 

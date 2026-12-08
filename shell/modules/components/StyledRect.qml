@@ -189,7 +189,7 @@ ClippingRectangle {
         }
     }
 
-    layer.enabled: enableShadow && (Config.theme?.shadowOpacity ?? 0) > 0
+    layer.enabled: visible && enableShadow && (Config.theme?.shadowOpacity ?? 0) > 0
     layer.effect: Shadow {}
 
     readonly property int explicitBorderWidth: borderData && borderData.length > 1 ? borderData[1] : 0

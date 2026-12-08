@@ -78,9 +78,6 @@ Singleton {
         onTriggered: root.stopDiscovery()
     }
 
-    function initialize() {
-    }
-
     function setEnabled(value: bool): void {
         if (adapter && !SuspendManager.isSuspending) {
             adapter.enabled = value;

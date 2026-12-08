@@ -360,7 +360,7 @@ Scope {
                     Image {
                         id: rawImage
                         anchors.fill: parent
-                        source: wallImage.source ? "file://" + encodeURI(wallImage.source).replace(/#/g, "%23").replace(/\?/g, "%3F") : ""
+                        source: Paths.toFileUrl(wallImage.source)
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         smooth: true
@@ -449,7 +449,7 @@ Scope {
         id: mpvpaperComponent
         QtObject {
             readonly property string sourceFile: wallpaper.effectiveWallpaper
-            readonly property string scriptPath: decodeURIComponent(Qt.resolvedUrl("mpvpaper.sh").toString().replace("file://", ""))
+            readonly property string scriptPath: Paths.script("mpvpaper.sh")
 
             property Timer mpvpaperRestartTimer: Timer {
                 id: mpvpaperRestartTimer

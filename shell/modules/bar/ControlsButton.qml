@@ -100,7 +100,7 @@ Item {
         popupPadding: 14
 
         contentWidth: 310
-        contentHeight: Math.min(540, slidersColumn.implicitHeight + popupPadding * 2)
+        contentHeight: Math.min(540, (controlsLoader.item ? controlsLoader.item.contentHeight : 120) + popupPadding * 2)
 
         onIsOpenChanged: {
             if (isOpen) {
@@ -113,12 +113,17 @@ Item {
             }
         }
 
-        Flickable {
+        Loader {
+            id: controlsLoader
             anchors.fill: parent
-            contentWidth: width
-            contentHeight: slidersColumn.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
+            active: controlsPopup.visible
+            sourceComponent: Component {
+                Flickable {
+                    anchors.fill: parent
+                    contentWidth: width
+                    contentHeight: slidersColumn.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
 
             ColumnLayout {
                 id: slidersColumn
@@ -724,6 +729,8 @@ Item {
                             }
                         }
                     }
+                }
+            }
                 }
             }
         }

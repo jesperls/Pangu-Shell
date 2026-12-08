@@ -107,7 +107,7 @@ diff --git a/src/WallpaperEngine/WebBrowser/CEF/WebProperties.h b/src/WallpaperE
 +        if (override != overrides.end ()) {
 +            const auto type = definition.value ("type", "");
 +            const auto& value = override->second;
-+            if (type == "bool") {
++            if (type == "bool" || type == "boolean") {
 +                property["value"] = value == "1" || value == "true";
 +            } else if (type == "slider") {
 +                double parsed = 0.0;
@@ -117,7 +117,7 @@ diff --git a/src/WallpaperEngine/WebBrowser/CEF/WebProperties.h b/src/WallpaperE
 +                if (ec == std::errc () && ptr == end) {
 +                    property["value"] = parsed;
 +                }
-+            } else if (type == "combo") {
++            } else if (type == "combo" || type == "combolist") {
 +                if (definition.contains ("options") && definition["options"].is_array ()) {
 +                    for (const auto& option : definition["options"]) {
 +                        if (!option.is_object () || !option.contains ("value")) continue;

@@ -296,14 +296,15 @@ Singleton {
         id: detectSavedProcess
         command: [
             "bash", "-c",
-            "rt=\"${XDG_RUNTIME_DIR:-/tmp}/pangu/last-replay\"; "
+            "rt=\"$3\"; "
             + "if [ -f \"$rt\" ]; then p=\"$(cat \"$rt\")\"; rm -f \"$rt\"; [ -f \"$p\" ] && { printf '%s\\n' \"$p\"; exit 0; }; fi; "
             + "newest=\"$(find \"$1\" -maxdepth 1 -type f -name '*.mp4' -printf '%T@ %p\\n' 2>/dev/null | sort -nr | head -n1 | cut -d' ' -f2-)\"; "
             + "if [ -n \"$newest\" ]; then mtime=\"$(stat -c '%Y' -- \"$newest\" 2>/dev/null || echo 0)\"; "
             + "[ \"$((mtime * 1000))\" -ge \"$2\" ] && printf '%s\\n' \"$newest\"; fi",
             "pangu-replay-detect",
             root.videosDir,
-            "" + Math.max(0, Math.floor(root._saveRequestedAt - 1500))
+            "" + Math.max(0, Math.floor(root._saveRequestedAt - 1500)),
+            Paths.runtimePath("last-replay")
         ]
         running: false
         stdout: StdioCollector {
@@ -325,6 +326,8 @@ Singleton {
         repeat: true
         running: root.active && root.adopted && !SuspendManager.isSuspending
         onTriggered: {
+            if (adoptCheckProcess.running)
+                return;
             adoptCheckProcess.command = ["kill", "-0", "" + root.daemonPid];
             adoptCheckProcess.running = true;
         }

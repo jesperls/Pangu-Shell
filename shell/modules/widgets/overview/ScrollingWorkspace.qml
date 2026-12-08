@@ -161,7 +161,7 @@ Item {
                         return "";
                     return GlobalStates.wallpaperManager.getLockscreenFramePath(GlobalStates.wallpaperManager.currentWallpaper);
                 }
-                source: lockscreenFramePath ? "file://" + lockscreenFramePath : ""
+                source: Paths.toFileUrl(lockscreenFramePath)
             }
 
             Rectangle {

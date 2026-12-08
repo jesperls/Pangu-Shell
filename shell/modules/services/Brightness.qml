@@ -215,6 +215,8 @@ Singleton {
                 return;
             if (isDdc && !busNum)
                 return;
+            if (initProc.running)
+                initProc.running = false;
             initProc.command = isDdc ? ["ddcutil", "-b", busNum, "getvcp", "10"] : ["sh", "-c", "printf '%s %s\\n' \"$(brightnessctl --class backlight g)\" \"$(brightnessctl --class backlight m)\""];
             initProc.running = true;
         }

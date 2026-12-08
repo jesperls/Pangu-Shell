@@ -58,7 +58,7 @@ Item {
                 color: root.urgency == NotificationUrgency.Critical ? Colors.criticalText : Styling.srItem("overprimary")
 
                 SequentialAnimation on opacity {
-                    running: root.urgency == NotificationUrgency.Critical
+                    running: root.urgency == NotificationUrgency.Critical && root.visible && Styling.animDuration > 0 && (root.Window.window?.visible ?? false)
                     loops: Animation.Infinite
                     NumberAnimation {
                         from: 1.0

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-import time
-import sys
-import os
 import json
-import subprocess
+import os
 import re
+import signal
+import subprocess
+import sys
+import time
 
 
 class SystemMonitor:
@@ -35,6 +36,14 @@ class SystemMonitor:
                         return " ".join(model.split())
         except Exception:
             pass
+        for dt_path in ("/proc/device-tree/model", "/sys/firmware/devicetree/base/model"):
+            try:
+                with open(dt_path, "rb") as f:
+                    model = f.read().rstrip(b"\x00").decode("utf-8", errors="replace").strip()
+                    if model:
+                        return model
+            except OSError:
+                pass
         return "Unknown CPU"
 
     def _detect_gpus(self):
@@ -76,11 +85,12 @@ class SystemMonitor:
                     with open(vendor_path, "r") as f:
                         vendor_id = f.read().strip().lower()
 
+                    card_id = card.removeprefix("card")
                     if vendor_id == "0x1002":
                         gpus.append(
                             {
                                 "vendor": "amd",
-                                "name": f"AMD GPU {card[-1]}",
+                                "name": f"AMD GPU {card_id}",
                                 "card": card,
                             }
                         )
@@ -88,7 +98,7 @@ class SystemMonitor:
                         gpus.append(
                             {
                                 "vendor": "intel",
-                                "name": f"Intel GPU {card[-1]}",
+                                "name": f"Intel GPU {card_id}",
                                 "card": card,
                             }
                         )
@@ -189,42 +199,61 @@ class SystemMonitor:
 
     def _find_cpu_temp_path(self):
         base = "/sys/class/hwmon"
-        if not os.path.exists(base):
-            return None
         preferred = ("tctl", "package id 0", "tdie", "cpu")
         fallback = None
-        for hwmon in sorted(os.listdir(base)):
-            path = os.path.join(base, hwmon)
-            try:
-                with open(os.path.join(path, "name"), "r") as f:
-                    name = f.read().strip()
-                if name not in (
-                    "coretemp",
-                    "k10temp",
-                    "zenpower",
-                    "cpu_thermal",
-                    "x86_pkg_temp",
-                    "amd_energy",
-                ):
-                    continue
-                for item in sorted(os.listdir(path)):
-                    if not (item.endswith("_input") and item.startswith("temp")):
+        if os.path.exists(base):
+            for hwmon in sorted(os.listdir(base)):
+                path = os.path.join(base, hwmon)
+                try:
+                    with open(os.path.join(path, "name"), "r", encoding="utf-8") as f:
+                        name = f.read().strip()
+                    if name not in (
+                        "coretemp",
+                        "k10temp",
+                        "zenpower",
+                        "cpu_thermal",
+                        "x86_pkg_temp",
+                    ):
                         continue
-                    sensor = os.path.join(path, item)
-                    label_path = os.path.join(path, item[:-6] + "_label")
-                    label = ""
-                    if os.path.exists(label_path):
-                        try:
-                            with open(label_path, "r") as lf:
-                                label = lf.read().strip().lower()
-                        except Exception:
-                            pass
-                    if any(p in label for p in preferred):
-                        return sensor
+                    for item in sorted(os.listdir(path)):
+                        if not (item.endswith("_input") and item.startswith("temp")):
+                            continue
+                        sensor = os.path.join(path, item)
+                        label_path = os.path.join(path, item[:-6] + "_label")
+                        label = ""
+                        if os.path.exists(label_path):
+                            try:
+                                with open(label_path, "r", encoding="utf-8") as lf:
+                                    label = lf.read().strip().lower()
+                            except Exception:
+                                pass
+                        if any(p in label for p in preferred):
+                            return sensor
+                        if fallback is None:
+                            fallback = sensor
+                except Exception:
+                    continue
+        if fallback is not None:
+            return fallback
+
+        tz_base = "/sys/class/thermal"
+        if os.path.exists(tz_base):
+            for zone in sorted(os.listdir(tz_base)):
+                if not zone.startswith("thermal_zone"):
+                    continue
+                zpath = os.path.join(tz_base, zone)
+                temp_file = os.path.join(zpath, "temp")
+                if not os.path.isfile(temp_file):
+                    continue
+                try:
+                    with open(os.path.join(zpath, "type"), "r", encoding="utf-8") as f:
+                        ztype = f.read().strip().lower()
+                    if any(k in ztype for k in ("cpu", "cpuss", "x86_pkg", "soc", "tctl")):
+                        return temp_file
                     if fallback is None:
-                        fallback = sensor
-            except Exception:
-                continue
+                        fallback = temp_file
+                except OSError:
+                    continue
         return fallback
 
     def get_cpu_temp(self):
@@ -371,6 +400,8 @@ if __name__ == "__main__":
         flush=True,
     )
 
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+
     try:
         while True:
             cpu_usage = monitor.get_cpu()
@@ -401,5 +432,5 @@ if __name__ == "__main__":
                 flush=True,
             )
             time.sleep(interval_sec)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, BrokenPipeError):
         sys.exit(0)

@@ -20,7 +20,7 @@ def config_home():
 
 def read_object(path, optional=False):
     try:
-        value = json.loads(path.read_text())
+        value = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         if optional:
             return {}
@@ -167,8 +167,10 @@ def arguments(directory):
     for key, value in overrides(directory).items():
         if isinstance(value, bool):
             value = "1" if value else "0"
+        elif isinstance(value, float) and not math.isfinite(value):
+            continue
         if isinstance(value, (str, int, float)) and "\0" not in key and "=" not in key and "\0" not in str(value):
-            sys.stdout.buffer.write(f"{key}={value}".encode() + b"\0")
+            sys.stdout.buffer.write(f"{key}={value}".encode("utf-8") + b"\0")
 
 
 def main():

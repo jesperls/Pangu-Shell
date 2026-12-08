@@ -42,7 +42,7 @@
   render.direct_scanout = 2;
   apps = {
     terminal = "xdg-terminal-exec";
-    browser = "sh -c 'b=$(xdg-settings get default-web-browser 2>/dev/null); [ -n \"$b\" ] && exec gtk-launch \"\${b%.desktop}\" || exec xdg-open about:blank'";
+    browser = "sh -c 'b=$(xdg-settings get default-web-browser 2>/dev/null); if [ -n \"$b\" ] && command -v gtk-launch >/dev/null 2>&1; then exec gtk-launch \"\${b%.desktop}\"; fi; exec xdg-open about:blank'";
     file_manager = "xdg-open .";
     editor = "xdg-terminal-exec sh -c 'for e in \"\${VISUAL:-}\" \"\${EDITOR:-}\" nvim vim nano vi; do [ -n \"$e\" ] && command -v \"\${e%% *}\" >/dev/null 2>&1 && eval \"exec \$e\"; done'";
     shortcuts = [ ];

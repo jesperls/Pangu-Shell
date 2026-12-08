@@ -21,16 +21,16 @@ pkgs.writeShellApplication {
       mkdir -p -- "$(dirname -- "$file")"
       if [[ -e "$file" ]]; then source="$file"; fi
       temporary=$(mktemp -- "$file.XXXXXXXX")
-      if ! jq -s --argjson overrides "$overrides" '
-        if length == 0 then {}
-        elif length == 1 and (.[0] | type) == "object" then .[0]
-        else error("settings must contain one JSON object") end
-        | . * $overrides
-      ' "$source" > "$temporary" 2>/dev/null; then
+      if [[ -e "$file" ]] && ! jq -s -e '
+        length == 0 or (length == 1 and (.[0] | type) == "object")
+      ' "$file" >/dev/null 2>&1; then
         echo "pangu-apply-settings: backing up invalid JSON $file to $file.corrupt" >&2
-        if [[ -e "$file" ]]; then cp -p -- "$file" "$file.corrupt"; fi
-        jq -n --argjson overrides "$overrides" '{} * $overrides' > "$temporary"
+        cp -p -- "$file" "$file.corrupt"
+        source=/dev/null
       fi
+      jq -s --argjson overrides "$overrides" '
+        (if length == 0 then {} else .[0] end) * $overrides
+      ' "$source" > "$temporary"
       if [[ -e "$file" ]]; then
         if cmp -s -- "$file" "$temporary"; then
           rm -- "$temporary"

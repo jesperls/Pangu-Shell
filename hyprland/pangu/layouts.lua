@@ -51,6 +51,10 @@ end
 
 local function insert_by_y(list, id, cy, area)
   local n = #list + 1
+  if not area or (area.h or 0) <= 0 then
+    table.insert(list, id)
+    return
+  end
   local index = math.floor((cy - area.y) / (area.h / n)) + 1
   table.insert(list, math.min(math.max(index, 1), n), id)
 end
@@ -93,6 +97,10 @@ end)
 
 local function classify(s, id, target, area, master_w)
   local box = target.box
+  if not box then
+    table.insert(lighter(s), id)
+    return
+  end
   local cx = box.x + box.w / 2
   local cy = box.y + box.h / 2
   local master_x = area.x + (area.w - master_w) / 2
@@ -121,8 +129,12 @@ local function seed(s, ctx, area)
         s.master = id
       else
         local box = target.box
-        local list = box.x + box.w / 2 < area.x + area.w / 2 and s.left or s.right
-        insert_by_y(list, id, box.y + box.h / 2, area)
+        if box then
+          local list = box.x + box.w / 2 < area.x + area.w / 2 and s.left or s.right
+          insert_by_y(list, id, box.y + box.h / 2, area)
+        else
+          table.insert(lighter(s), id)
+        end
       end
     end
   end
@@ -151,7 +163,7 @@ local function sync(ctx, area, master_w)
   end
 
   local alive = {}
-  for _, window in ipairs(hl.get_workspace_windows(ws)) do
+  for _, window in ipairs(hl.get_workspace_windows(ws) or {}) do
     if not window.floating then
       alive[window.stable_id] = true
     end
@@ -212,7 +224,7 @@ end
 
 local function monitor_box(mon)
   local w, h = mon.width, mon.height
-  if mon.transform % 2 == 1 then
+  if (mon.transform or 0) % 2 == 1 then
     w, h = h, w
   end
   local scale = mon.scale or 1
@@ -240,7 +252,7 @@ local function update_gap(mon)
   local ws = mon.active_workspace
   local tiled_count = 0
   if ws ~= nil and not ws.special and ws.tiled_layout == "lua:centered" then
-    for _, window in ipairs(hl.get_workspace_windows(ws.id)) do
+    for _, window in ipairs(hl.get_workspace_windows(ws.id) or {}) do
       if not window.floating then
         tiled_count = tiled_count + 1
       end
@@ -373,6 +385,9 @@ end
 
 local function drag_apply(ctx, s, _, ddy)
   local area = ctx.area
+  if not area or (area.h or 0) <= 0 or not ddy then
+    return
+  end
   local id = drag.id
 
   local list = (index_of(s.left, id) and s.left) or (index_of(s.right, id) and s.right)
@@ -643,8 +658,9 @@ hl.layout.register("centered", {
 
     local ddx, ddy = msg:match("^dragresize%s+([-%d.]+)%s+([-%d.]+)$")
     if ddx then
-      if drag then
-        drag_apply(ctx, s, tonumber(ddx), tonumber(ddy))
+      local nx, ny = tonumber(ddx), tonumber(ddy)
+      if drag and nx and ny then
+        drag_apply(ctx, s, nx, ny)
       end
       return true
     end

@@ -218,17 +218,15 @@ int main(int argc, char **argv) {
         }
         if (pfds[0].revents & (POLLERR | POLLHUP | POLLNVAL)) break;
 
-        if (rc == 0) {
-            long long now = now_ns();
-            if (now - last_write >= HEARTBEAT_NS) {
-                int wrc = mux_mode
-                    ? write_mux_events(MUX_TAG_HEARTBEAT, &hb, 1)
-                    : write_all(STDOUT_FILENO, (const char *)&hb, sizeof(hb));
-                if (wrc < 0) break;
-                last_write = now;
-            }
-            continue;
+        long long now = now_ns();
+        if (now - last_write >= HEARTBEAT_NS) {
+            int wrc = mux_mode
+                ? write_mux_events(MUX_TAG_HEARTBEAT, &hb, 1)
+                : write_all(STDOUT_FILENO, (const char *)&hb, sizeof(hb));
+            if (wrc < 0) break;
+            last_write = now;
         }
+        if (rc == 0) continue;
 
         for (int i = 0; i < n && !stop_flag; i++) {
             if (fds[i] < 0) continue;

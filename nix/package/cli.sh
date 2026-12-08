@@ -13,7 +13,8 @@ shellPid() {
 		printf '%s' "$pid"
 		return 0
 	fi
-	pgrep -f "$shellRoot/shell.qml" | head -n 1 || pgrep -f 'quickshell.*/shell\.qml$' | head -n 1 || true
+	pid=$(pgrep -fn "quickshell.*$shellRoot/shell\\.qml" 2>/dev/null || pgrep -fn 'quickshell.*/shell\.qml$' 2>/dev/null || true)
+	printf '%s' "$pid"
 }
 
 ipc() {
@@ -35,7 +36,14 @@ saveBrightness() {
 	local monitor="$1" current
 	mkdir -p "$runtimeDir"
 	if [ -z "$monitor" ]; then
-		listBrightness | cut -d: -f1,2 >"$brightnessState"
+		local tmpState
+		tmpState=$(mktemp "$runtimeDir/brightness.XXXXXX")
+		if listBrightness | cut -d: -f1,2 >"$tmpState" && [ -s "$tmpState" ]; then
+			mv -- "$tmpState" "$brightnessState"
+		else
+			rm -f -- "$tmpState"
+			die "no monitor brightness reported"
+		fi
 		return
 	fi
 	current=$(listBrightness | awk -F: -v mon="$monitor" '$1 == mon { print $2; exit }')

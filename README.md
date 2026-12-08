@@ -14,7 +14,7 @@ place, with settings you can change from the shell itself.
   idle control.
 - **Personalization:** landscape wallpaper previews, adjustable gallery density,
   symlinked wallpaper collections, Wallpaper Engine property controls,
-  slideshows, color schemes and palettes for GTK, Qt, Kitty, Firefox, Spicetify and Discord.
+  slideshows, color schemes and palettes for GTK, Qt, Kitty, Firefox, Spicetify, Discord, Luciole, NvChad and pywal.
 - **Capture:** screenshots, OCR and QR scanning with a shared frozen-screen
   selector, screen recording and replay capture with inline clip trimming and compression.
 - **Utilities:** clipboard history, notes, macros, Android ADB drawing tablet bridge, lockscreen and power menu.
@@ -78,7 +78,7 @@ Rebuild your configuration and log into Hyprland. Pangu starts with the session
 through `pangu.service`. Log out and back in for new group memberships to apply.
 
 The NixOS module configures lockscreen PAM, Polkit, fonts, recording helpers,
-input automation, power profiles, UPower and brightness permissions. The Home
+input automation, Android tablet uinput permissions, power profiles, UPower and brightness permissions. The Home
 Manager module installs and starts the shell, loads its Hyprland integration and
 connects GTK/Qt palettes. No overlay or extra module arguments are needed.
 

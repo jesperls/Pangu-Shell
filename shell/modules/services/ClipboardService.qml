@@ -394,7 +394,7 @@ Singleton {
     }
 
     function _toFileUrl(path) {
-        return path ? "file://" + encodeURI(path).replace(/#/g, "%23").replace(/\?/g, "%3F") : "";
+        return Paths.toFileUrl(path);
     }
 
     function decodeToDataUrl(id, mime) {
@@ -493,6 +493,8 @@ Singleton {
         repeat: false
         onTriggered: {
             if (root._pendingEmoji !== "") {
+                if (emojiTypeProcess.running)
+                    emojiTypeProcess.running = false;
                 emojiTypeProcess.command = ["wtype", "--", root._pendingEmoji];
                 emojiTypeProcess.running = true;
             }
@@ -509,6 +511,8 @@ Singleton {
 
     function copyAndTypeEmoji(emojiText) {
         root._pendingEmoji = emojiText;
+        if (emojiCopyProcess.running)
+            emojiCopyProcess.running = false;
         emojiCopyProcess.command = ["wl-copy", "--", emojiText];
         emojiCopyProcess.running = true;
     }

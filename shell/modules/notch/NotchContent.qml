@@ -14,7 +14,6 @@ import qs.modules.components
 import qs.modules.widgets.launcher
 import qs.modules.bar.workspaces
 import qs.config
-import "./NotchNotificationView.qml"
 
 Item {
     id: root
@@ -185,8 +184,6 @@ Item {
 
     Item {
         id: notchRegionContainer
-        layer.enabled: Config.showBackground && (Config.theme?.shadowOpacity ?? 0) > 0
-        layer.effect: Shadow {}
         
         width: Math.max(notchAnimationContainer.width, notificationPopupContainer.visible ? notificationPopupContainer.width : 0)
         height: notchAnimationContainer.height + (notificationPopupContainer.visible ? notificationPopupContainer.height + notificationPopupContainer.anchors.topMargin : 0)
@@ -363,7 +360,31 @@ Item {
 
     property bool _reconcilePending: false
 
+    Timer {
+        id: unloadInactiveTimer
+        interval: Math.max(Styling.animDuration + 300, 600)
+        repeat: false
+        onTriggered: {
+            if (notchContainer.stackView.busy) {
+                restart();
+                return;
+            }
+            const current = notchContainer.stackView.currentItem;
+            const loaders = [
+                persistentLauncherViewLoader,
+                persistentDashboardViewLoader,
+                persistentPowerMenuViewLoader,
+                persistentToolsMenuViewLoader
+            ];
+            for (let i = 0; i < loaders.length; i++) {
+                if (loaders[i].active && loaders[i].item !== current)
+                    loaders[i].active = false;
+            }
+        }
+    }
+
     function _scheduleStackReconcile() {
+        unloadInactiveTimer.stop();
         if (screenVisibilities?.launcher)
             persistentLauncherViewLoader.active = true;
         else if (screenVisibilities?.dashboard)
@@ -395,6 +416,7 @@ Item {
         if (!targetItem) {
             if (sv.depth > 1)
                 sv.pop(null);
+            unloadInactiveTimer.restart();
             return;
         }
 
@@ -404,6 +426,7 @@ Item {
             else
                 sv.replace(sv.currentItem, targetItem);
         }
+        unloadInactiveTimer.restart();
         Qt.callLater(() => {
             if (root.screenNotchOpen && sv.currentItem === targetItem)
                 targetItem.forceActiveFocus();

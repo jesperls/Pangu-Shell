@@ -23,7 +23,7 @@ def initialize(db, schema):
     if version > 1:
         raise ValueError('Clipboard database was created by a newer version')
     if version == 0:
-        db.executescript('BEGIN IMMEDIATE;\n' + Path(schema).read_text() + '''
+        db.executescript('BEGIN IMMEDIATE;\n' + Path(schema).read_text(encoding='utf-8') + '''
             INSERT INTO clipboard_fts(clipboard_fts) VALUES('rebuild');
             PRAGMA user_version = 1;
             COMMIT;
@@ -114,7 +114,7 @@ def capture():
         return None
     if types.returncode:
         return None
-    offered = types.stdout.decode().splitlines()
+    offered = types.stdout.decode('utf-8', errors='replace').splitlines()
     if any(mime.strip() == 'x-kde-passwordManagerHint' for mime in offered):
         return None
     preferred_images = ['image/png', 'image/webp', 'image/jpeg', 'image/gif']
@@ -152,9 +152,13 @@ def copy(db, item_id):
 def cleanup(db, data_dir):
     with db:
         db.execute('BEGIN IMMEDIATE')  # Serialize file cleanup with image insertion.
-        referenced = {row[0] for row in db.execute('SELECT binary_path FROM clipboard_items WHERE is_image = 1')}
+        referenced = {
+            os.path.realpath(row[0])
+            for row in db.execute('SELECT binary_path FROM clipboard_items WHERE is_image = 1')
+            if row[0]
+        }
         for path in Path(data_dir).glob('clipboard_*'):
-            if str(path) not in referenced and path.is_file():
+            if os.path.realpath(path) not in referenced and path.is_file():
                 path.unlink()
 
 
@@ -186,7 +190,7 @@ def main():
         elif args.operation == 'clear':
             db.execute('DELETE FROM clipboard_items WHERE pinned = 0')
             db.commit()
-            subprocess.run(['wl-copy', '--clear'], check=False)
+            subprocess.run(['wl-copy', '--clear'], check=False, timeout=5)
             cleanup(db, args.arguments[0])
         elif args.operation == 'alias':
             db.execute('UPDATE clipboard_items SET alias = ? WHERE id = ?',
@@ -224,7 +228,7 @@ def main():
             if row:
                 captured = capture()
                 if captured and hashlib.md5(captured[0]).hexdigest() == row[0]:
-                    subprocess.run(['wl-copy', '--clear'], check=False)
+                    subprocess.run(['wl-copy', '--clear'], check=False, timeout=5)
             cleanup(db, args.arguments[1])
         elif args.operation == 'cleanup':
             cleanup(db, args.arguments[0])

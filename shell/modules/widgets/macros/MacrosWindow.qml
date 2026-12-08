@@ -9,7 +9,7 @@ import qs.modules.components
 import qs.config
 import "../../services/macro_utils.js" as MacroUtils
 
-FloatingWindow {
+ManagedFloatingWindow {
     id: root
 
     implicitWidth: 1180
@@ -18,11 +18,18 @@ FloatingWindow {
     color: "transparent"
 
     property bool initialized: false
-    property var clientsBeforeMapping: []
     property bool _resumingFromCapture: false
 
     readonly property bool temporarilyHiddenForCapture: GlobalStates.mousePickActive || MacroService.screenCaptureHide
     visible: initialized && GlobalStates.macrosWindowVisible && !temporarilyHiddenForCapture
+    targetScreenName: GlobalStates.macrosTargetScreenName
+    targetWorkspaceId: GlobalStates.macrosTargetWorkspaceId
+
+    onPlaced: {
+        if (!root._resumingFromCapture)
+            searchInput.focusInput();
+        root._resumingFromCapture = false;
+    }
 
     property string selectedId: ""
     property var draft: MacroUtils.blankMacro("")
@@ -118,60 +125,6 @@ FloatingWindow {
         GlobalStates.macrosWindowVisible = false;
     }
 
-    function screenByName(name) {
-        if (!name)
-            return null;
-        for (let i = 0; i < Quickshell.screens.length; i++) {
-            if (Quickshell.screens[i].name === name)
-                return Quickshell.screens[i];
-        }
-        return null;
-    }
-
-    function preparePlacement() {
-        clientsBeforeMapping = Compositor.clients.values.map(client => client.nativeToplevel);
-        const targetScreen = screenByName(GlobalStates.macrosTargetScreenName || Compositor.focusedMonitor?.name || "");
-        if (targetScreen)
-            root.screen = targetScreen;
-        placementTimer.attempts = 0;
-        placementTimer.restart();
-    }
-
-    function placeOnTargetWorkspace() {
-        const specialName = Compositor.focusedMonitor?.activeSpecialWorkspace?.name || "";
-        const specialTarget = specialName ? (specialName.startsWith("special:") ? specialName : "special:" + specialName) : "";
-        const targetWorkspace = specialTarget || GlobalStates.macrosTargetWorkspaceId || Compositor.focusedMonitor?.activeWorkspace?.id || Compositor.focusedWorkspace?.id || 0;
-        if (!targetWorkspace)
-            return false;
-        const clients = Compositor.clients.values || [];
-        for (let i = 0; i < clients.length; i++) {
-            const client = clients[i];
-            if (client.title === root.title && !clientsBeforeMapping.includes(client.nativeToplevel)) {
-                const currentSpec = specialTarget ? (client.workspace?.name || "") : client.workspace?.id;
-                if (currentSpec !== targetWorkspace)
-                    Compositor.dispatch(`movetoworkspacesilent ${targetWorkspace}, address:${client.address}`);
-                Compositor.dispatch(`focuswindow address:${client.address}`);
-                if (!root._resumingFromCapture)
-                    searchInput.focusInput();
-                root._resumingFromCapture = false;
-                return true;
-            }
-        }
-        return false;
-    }
-
-    Timer {
-        id: placementTimer
-        interval: 100
-        repeat: true
-        property int attempts: 0
-        onTriggered: {
-            attempts++;
-            if (!root.visible || root.placeOnTargetWorkspace() || attempts >= 20)
-                stop();
-        }
-    }
-
     function applyRecordingKey(event) {
         if (event.isAutoRepeat || MacroKeys.isModifier(event.key))
             return;
@@ -211,7 +164,7 @@ FloatingWindow {
     }
 
     Component.onDestruction: {
-        placementTimer.stop();
+        stopPlacement();
         if (MacroService.recordingMacroId !== "")
             MacroService.stopSoundRecord();
         MacroService.stopSoundPreview();

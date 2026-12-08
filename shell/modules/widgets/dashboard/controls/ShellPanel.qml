@@ -18,34 +18,6 @@ Item {
     readonly property int contentWidth: Math.min(width, maxContentWidth)
     readonly property real sideMargin: (width - contentWidth) / 2
 
-    readonly property var colorNames: Colors.availableColorNames
-
-    property bool colorPickerActive: false
-    property var colorPickerColorNames: []
-    property string colorPickerCurrentColor: ""
-    property string colorPickerDialogTitle: ""
-    property var colorPickerCallback: null
-
-    function openColorPicker(colorNames, currentColor, dialogTitle, callback) {
-        colorPickerColorNames = colorNames;
-        colorPickerCurrentColor = currentColor;
-        colorPickerDialogTitle = dialogTitle;
-        colorPickerCallback = callback;
-        colorPickerActive = true;
-    }
-
-    function closeColorPicker() {
-        colorPickerActive = false;
-        colorPickerCallback = null;
-    }
-
-    function handleColorSelected(color) {
-        if (colorPickerCallback) {
-            colorPickerCallback(color);
-        }
-        colorPickerCurrentColor = color;
-    }
-
     Process {
         id: launcherIconPicker
         running: false
@@ -297,28 +269,6 @@ Item {
         contentHeight: mainColumn.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        interactive: !root.colorPickerActive
-
-        opacity: root.colorPickerActive ? 0 : 1
-        transform: Translate {
-            x: root.colorPickerActive ? -30 : 0
-
-            Behavior on x {
-                enabled: Styling.animDuration > 0
-                NumberAnimation {
-                    duration: Styling.animDuration / 2
-                    easing.type: Easing.OutQuart
-                }
-            }
-        }
-
-        Behavior on opacity {
-            enabled: Styling.animDuration > 0
-            NumberAnimation {
-                duration: Styling.animDuration / 2
-                easing.type: Easing.OutQuart
-            }
-        }
 
         ColumnLayout {
             id: mainColumn
@@ -2899,58 +2849,6 @@ Item {
 
                 }
             }
-        }
-    }
-
-    Item {
-        id: colorPickerContainer
-        anchors.fill: parent
-        clip: true
-
-        opacity: root.colorPickerActive ? 1 : 0
-        transform: Translate {
-            x: root.colorPickerActive ? 0 : 30
-
-            Behavior on x {
-                enabled: Styling.animDuration > 0
-                NumberAnimation {
-                    duration: Styling.animDuration / 2
-                    easing.type: Easing.OutQuart
-                }
-            }
-        }
-
-        Behavior on opacity {
-            enabled: Styling.animDuration > 0
-            NumberAnimation {
-                duration: Styling.animDuration / 2
-                easing.type: Easing.OutQuart
-            }
-        }
-
-        enabled: root.colorPickerActive
-
-        MouseArea {
-            anchors.fill: parent
-            enabled: root.colorPickerActive
-            hoverEnabled: true
-            acceptedButtons: Qt.AllButtons
-            onPressed: event => event.accepted = true
-            onReleased: event => event.accepted = true
-            onWheel: event => event.accepted = true
-        }
-
-        ColorPickerView {
-            id: colorPickerContent
-            anchors.fill: parent
-            anchors.leftMargin: root.sideMargin
-            anchors.rightMargin: root.sideMargin
-            colorNames: root.colorPickerColorNames
-            currentColor: root.colorPickerCurrentColor
-            dialogTitle: root.colorPickerDialogTitle
-
-            onColorSelected: color => root.handleColorSelected(color)
-            onClosed: root.closeColorPicker()
         }
     }
 }

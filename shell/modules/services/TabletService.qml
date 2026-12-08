@@ -2,7 +2,6 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import qs.config
 import qs.modules.components
@@ -683,9 +682,9 @@ Singleton {
     }
 
     Connections {
-        target: Hyprland
-        function onRawEvent(event) {
-            if (event.name === "configreloaded" && root.enabled) {
+        target: Compositor
+        function onConfigReloaded() {
+            if (root.enabled) {
                 root.applyHyprlandRegion(true);
                 root.applyHyprlandTouchpad(true);
             }

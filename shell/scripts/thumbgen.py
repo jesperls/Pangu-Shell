@@ -47,7 +47,10 @@ def main():
     parser.add_argument('--directory')
     args = parser.parse_args()
     config_path = Path(args.config)
-    config = json.loads(config_path.read_text()) if config_path.exists() else {}
+    try:
+        config = json.loads(config_path.read_text(encoding='utf-8')) if config_path.exists() else {}
+    except (OSError, json.JSONDecodeError):
+        config = {}
     directory = args.directory or config.get('wallPath') or args.fallback
     if not directory:
         raise ValueError('Wallpaper directory is not configured')

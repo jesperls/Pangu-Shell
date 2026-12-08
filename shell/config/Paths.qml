@@ -21,7 +21,8 @@ Singleton {
 
     readonly property string notesDir: dataDir + "-notes"
 
-    readonly property string runtimeDir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/pangu"
+    readonly property string runtimeHome: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    readonly property string runtimeDir: runtimeHome + "/pangu"
 
     readonly property string wallpapersDir: Quickshell.env("PANGU_WALLPAPERS") || (home + "/Pictures/Wallpapers")
     readonly property string picturesDir: Quickshell.env("XDG_PICTURES_DIR") || (home + "/Pictures")

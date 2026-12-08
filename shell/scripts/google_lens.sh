@@ -24,7 +24,7 @@ if [[ ! -r "$IMAGE_PATH" ]]; then
 	exit 1
 fi
 
-for cmd in curl jq xdg-open notify-send; do
+for cmd in curl jq xdg-open; do
 	if ! command -v "$cmd" &>/dev/null; then
 		echo "ERROR: Missing required command: $cmd" >&2
 		exit 1
@@ -36,23 +36,23 @@ notify -u normal "Google Lens" "Uploading image for analysis..."
 echo "Uploading image to uguu.se..." >&2
 
 set +e
-uploadResponse=$(curl -sS -f --max-time 30 -F "files[]=@\"$IMAGE_PATH\"" 'https://uguu.se/upload' 2>&1)
+uploadResponse=$(curl -sS -f --max-time 30 -F "files[]=@-;filename=lens.png" 'https://uguu.se/upload' <"$IMAGE_PATH" 2>&1)
 curlExit=$?
 set -e
 
 if [[ $curlExit -ne 0 ]]; then
-	rm -f "$IMAGE_PATH"
-	notify-send -u critical "Google Lens" "Upload failed (curl error $curlExit)" >&2
-	echo "ERROR: Upload failed with curl exit code $curlExit" >&2
+	rm -f -- "$IMAGE_PATH"
+	notify -u critical "Google Lens" "Upload failed (curl error $curlExit)"
+	echo "ERROR: Upload failed with curl exit code $curlExit: $uploadResponse" >&2
 	exit 1
 fi
 
 imageLink=$(printf '%s' "$uploadResponse" | jq -r '.files[0].url // empty' 2>/dev/null || true)
 
 if [[ ! "$imageLink" =~ ^https:// ]]; then
-	rm -f "$IMAGE_PATH"
-	notify-send -u critical "Google Lens" "Failed to parse upload response" >&2
-	echo "ERROR: Invalid upload URL in response" >&2
+	rm -f -- "$IMAGE_PATH"
+	notify -u critical "Google Lens" "Failed to parse upload response"
+	echo "ERROR: Invalid upload URL in response: $uploadResponse" >&2
 	exit 1
 fi
 
@@ -61,5 +61,5 @@ lensUrl="https://lens.google.com/uploadbyurl?url=${encodedLink}"
 
 xdg-open "$lensUrl" >/dev/null 2>&1 || true
 
-rm -f "$IMAGE_PATH"
-notify-send "Google Lens" "Image opened in browser successfully"
+rm -f -- "$IMAGE_PATH"
+notify "Google Lens" "Image opened in browser successfully"

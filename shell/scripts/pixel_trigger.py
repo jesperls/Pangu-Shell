@@ -107,8 +107,11 @@ def encode_png(rgb: np.ndarray) -> bytes:
 def write_png_atomic(path: Path, rgb: np.ndarray) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    tmp.write_bytes(encode_png(rgb))
-    os.replace(tmp, path)
+    try:
+        tmp.write_bytes(encode_png(rgb))
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def read_image_rgb(path: Path) -> np.ndarray:
@@ -346,7 +349,7 @@ def compile_rule(raw: dict) -> PixelRule | None:
 
 
 def load_config(path: Path) -> tuple[list[PixelRule], bool]:
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     telemetry = bool(data.get("telemetry", False))
     rules: list[PixelRule] = []
     for entry in data.get("rules") or []:
@@ -366,8 +369,8 @@ def _load_baseline_for(rule: PixelRule, state: RuleState, shape: tuple[int, int,
                 state.cached_baseline = read_image_rgb(bpath)
                 state.cached_baseline_key = key
             return _resize_nearest(state.cached_baseline, shape[0], shape[1])
-        except Exception:
-            pass
+        except Exception as exc:
+            print(f"pixel_trigger: failed to load baseline {bpath}: {exc}", file=sys.stderr, flush=True)
     return None
 
 
@@ -639,12 +642,20 @@ def cmd_monitor(args: argparse.Namespace) -> int:
         try:
             st = cfg_path.stat()
             if st.st_mtime_ns != last_mtime_ns:
-                next_rules, next_telemetry = load_config(cfg_path)
                 last_mtime_ns = st.st_mtime_ns
+                next_rules, next_telemetry = load_config(cfg_path)
                 rules, telemetry_enabled = next_rules, next_telemetry
                 active_ids = {r.id for r in rules}
                 states = {rid: s for rid, s in states.items() if rid in active_ids}
                 telemetry_snapshot = {rid: t for rid, t in telemetry_snapshot.items() if rid in active_ids}
+                active_previews = {
+                    f"macro-pixel-preview-{''.join(c if c.isalnum() or c in '_-' else '_' for c in r.id)}.png"
+                    for r in rules
+                    if r.target_mode == "area"
+                }
+                for stale in preview_dir.glob("macro-pixel-preview-*.png"):
+                    if stale.name not in active_previews:
+                        stale.unlink(missing_ok=True)
         except FileNotFoundError:
             rules = []
             telemetry_enabled = False
@@ -690,10 +701,11 @@ def cmd_monitor(args: argparse.Namespace) -> int:
                     if len(members) == 1:
                         sub = batch_img
                     else:
-                        sx0 = int(round((rule.x - bx) * scale_x))
-                        sy0 = int(round((rule.y - by) * scale_y))
-                        sx1 = max(sx0 + 1, int(round((rule.x + rule.capture_w - bx) * scale_x)))
-                        sy1 = max(sy0 + 1, int(round((rule.y + rule.capture_h - by) * scale_y)))
+                        max_h, max_w = batch_img.shape[0], batch_img.shape[1]
+                        sx0 = max(0, min(max_w - 1, int(round((rule.x - bx) * scale_x))))
+                        sy0 = max(0, min(max_h - 1, int(round((rule.y - by) * scale_y))))
+                        sx1 = min(max_w, max(sx0 + 1, int(round((rule.x + rule.capture_w - bx) * scale_x))))
+                        sy1 = min(max_h, max(sy0 + 1, int(round((rule.y + rule.capture_h - by) * scale_y))))
                         sub = batch_img[sy0:sy1, sx0:sx1]
                         if sub.size == 0:
                             continue

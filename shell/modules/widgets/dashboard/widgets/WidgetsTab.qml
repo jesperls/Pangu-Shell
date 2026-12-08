@@ -19,21 +19,23 @@ Rectangle {
     implicitHeight: 750
 
     property int leftPanelWidth: 0
+    property bool _trackingHistory: false
 
-    onVisibleChanged: {
-        Notifications.viewingHistory = visible;
-        if (visible)
+    function _syncHistoryViewing(active) {
+        if (active === _trackingHistory)
+            return;
+        _trackingHistory = active;
+        if (active) {
+            Notifications.beginViewingHistory();
             Notifications.markAllRead();
-    }
-
-    Component.onCompleted: {
-        if (visible) {
-            Notifications.viewingHistory = true;
-            Notifications.markAllRead();
+        } else {
+            Notifications.endViewingHistory();
         }
     }
 
-    Component.onDestruction: Notifications.viewingHistory = false
+    onVisibleChanged: _syncHistoryViewing(visible)
+    Component.onCompleted: _syncHistoryViewing(visible)
+    Component.onDestruction: _syncHistoryViewing(false)
 
     RowLayout {
         anchors.fill: parent

@@ -36,7 +36,7 @@ hl.on("window.fullscreen", function(window)
     end
 
     local tiled = 0
-    for _, other in ipairs(workspace:get_windows()) do
+    for _, other in ipairs(workspace:get_windows() or {}) do
       if not other.floating then
         tiled = tiled + 1
       end
@@ -65,13 +65,26 @@ hl.on("window.fullscreen", function(window)
   end
 end)
 
+local auto_popped = {}
+
 hl.on("window.title", function(window)
   if not window or window.pinned or window.pin_fullscreened then
     return
   end
+  local key = window.stable_id or window.address or window
+  if auto_popped[key] then
+    return
+  end
   local title = tostring(window.title or "")
   if title == "Picture-in-Picture" or title == "Picture in Picture" or title == "Picture in picture" then
+    auto_popped[key] = true
     popout.toggle(window)
+  end
+end)
+
+hl.on("window.close", function(window)
+  if window then
+    auto_popped[window.stable_id or window.address or window] = nil
   end
 end)
 

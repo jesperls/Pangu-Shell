@@ -109,6 +109,9 @@ workspace transitions, tune `input.touchpad` (`clickfinger_behavior`,
 `scroll_factor`, `tap_to_click`, `tap_and_drag`, `disable_while_typing`,
 `natural_scroll`), and opt into trackpad swipes via `gestures`
 (`workspace_swipe`, `workspace_swipe_direction`, `workspace_swipe_fingers`,
+`workspace_swipe_distance`, `workspace_swipe_min_speed_to_force`,
+`workspace_swipe_cancel_ratio`, `workspace_swipe_create_new`,
+`workspace_swipe_forever`, `workspace_swipe_use_r`,
 `overview_swipe`, `scratchpad_swipe`).
 
 ## Persistent settings

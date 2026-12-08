@@ -34,6 +34,8 @@ let
         in
         if !(builtins.hasAttr name schema) then
           [ (lib.concatStringsSep "." path) ]
+        else if builtins.isAttrs schema.${name} != builtins.isAttrs value then
+          [ (lib.concatStringsSep "." path) ]
         else if builtins.isAttrs schema.${name} && schema.${name} != { } && builtins.isAttrs value then
           unknownPresetPaths path schema.${name} value
         else
@@ -274,8 +276,8 @@ in
       })
       (lib.mkIf cfg.theme.gtk.enable {
         gtk.enable = lib.mkDefault true;
-        gtk.gtk3.extraCss = paletteImport;
-        gtk.gtk4.extraCss = paletteImport;
+        gtk.gtk3.extraCss = lib.mkBefore paletteImport;
+        gtk.gtk4.extraCss = lib.mkBefore paletteImport;
         systemd.user.tmpfiles.rules = [ "f ${config.xdg.cacheHome}/pangu/gtk.css 0644 - - -" ];
       })
       (lib.mkIf cfg.theme.qt.enable {

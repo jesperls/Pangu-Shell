@@ -65,12 +65,12 @@ in
       {
         users.users = lib.genAttrs cfg.users (_: {
           extraGroups =
-            lib.optionals cfg.brightness.enable [
-              "video"
-              "i2c"
-            ]
-            ++ lib.optional cfg.inputAutomation.enable config.programs.ydotool.group
-            ++ lib.optional cfg.tablet.enable "uinput";
+            lib.optional cfg.brightness.enable "video"
+            ++ lib.optional (cfg.brightness.enable && config.hardware.i2c.enable) "i2c"
+            ++ lib.optional (
+              cfg.inputAutomation.enable && config.programs.ydotool.enable
+            ) config.programs.ydotool.group
+            ++ lib.optional (cfg.tablet.enable && config.hardware.uinput.enable) "uinput";
         });
       }
     ]

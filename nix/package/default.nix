@@ -14,7 +14,6 @@
   android-tools,
   aria2,
   bash,
-  bluez,
   brightnessctl,
   cava,
   coreutils,
@@ -31,11 +30,9 @@
   grim,
   headsetcontrol,
   hypridle,
-  hyprpicker,
   hyprsunset,
   imagemagick,
   jq,
-  kitty,
   libnotify,
   libqalculate,
   linux-wallpaperengine ? null,
@@ -43,12 +40,10 @@
   matugen,
   mpv,
   mpvpaper,
-  networkmanager,
   networkmanagerapplet,
   nodejs,
   pipewire,
   playerctl,
-  power-profiles-daemon,
   procps,
   python3,
   slurp,
@@ -193,7 +188,6 @@ let
     android-tools
     aria2
     bash
-    bluez
     brightnessctl
     cava
     coreutils
@@ -210,21 +204,16 @@ let
     grim
     headsetcontrol
     hypridle
-    hyprpicker
     hyprsunset
     imagemagick
     jq
-    kitty # the dashboard's tmux tab opens sessions in it
     libnotify
     libqalculate
     matugen
     mpv
     mpvpaper
-    networkmanager
     networkmanagerapplet # nm-connection-editor for the wifi panel
     pipewire # pw-cat audio capture for macro sound triggers
-    power-profiles-daemon
-    playerctl
     procps # pgrep/pkill
     pythonEnv
     slurp
@@ -234,7 +223,6 @@ let
     (tesseract.override { enableLanguages = ocrLanguages; })
     tmux # the dashboard's tmux tab drives real sessions
     unixtools.hostname
-    wireplumber
     wl-clipboard
     wtype
     xdg-terminal-exec
@@ -252,7 +240,7 @@ let
   # Commands invoked directly by Hyprland Lua bindings outside the pangu wrapper PATH.
   hyprlandInputs = [
     grim
-    hyprpicker
+    gtk3
     libnotify
     playerctl
     wireplumber
@@ -267,7 +255,7 @@ writeShellApplication {
   runtimeInputs = [ ]; # captured into PANGU_USER_PATH below before prepending internal tools
 
   text = ''
-    export PANGU_USER_PATH="''${PATH:-}"
+    export PANGU_USER_PATH="''${PANGU_USER_PATH:-''${PATH:-}}"
     export PANGU_USER_QT_PLUGIN_PATH="''${QT_PLUGIN_PATH-__UNSET__}"
     export PANGU_USER_QML2_IMPORT_PATH="''${QML2_IMPORT_PATH-__UNSET__}"
     export PANGU_USER_QML_IMPORT_PATH="''${QML_IMPORT_PATH-__UNSET__}"

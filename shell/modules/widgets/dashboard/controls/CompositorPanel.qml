@@ -24,70 +24,21 @@ Item {
     }
 
     readonly property var colorNames: Colors.availableColorNames
-
-    property bool colorPickerActive: false
-    property var colorPickerColorNames: []
-    property string colorPickerCurrentColor: ""
-    property string colorPickerDialogTitle: ""
-    property var colorPickerCallback: null
+    readonly property bool colorPickerActive: colorPickerOverlay.active
 
     function openColorPicker(colorNames, currentColor, dialogTitle, callback) {
-        colorPickerColorNames = colorNames;
-        colorPickerCurrentColor = currentColor.toString();
-        colorPickerDialogTitle = dialogTitle ? dialogTitle.toString() : "";
-        colorPickerCallback = callback;
-        colorPickerActive = true;
+        colorPickerOverlay.open(colorNames, currentColor, dialogTitle, callback);
     }
 
     function closeColorPicker() {
-        colorPickerActive = false;
-        colorPickerCallback = null;
-    }
-
-    function handleColorSelected(color) {
-        if (colorPickerCallback) {
-            colorPickerCallback(color);
-        }
-        colorPickerCurrentColor = color;
+        colorPickerOverlay.close();
     }
 
     component ToggleRow: SettingsToggleRow {}
 
-
     component DecimalInputRow: SettingsNumberInputRow {
         decimals: 2
         maxValue: 1
-    }
-
-    component ChoicePill: StyledRect {
-        id: pill
-        property string label: ""
-        property bool selected: false
-        signal activated()
-
-        variant: selected ? "primary" : (pillHover.hovered ? "focus" : "common")
-        radius: Styling.radius(-2)
-        implicitHeight: 30
-        implicitWidth: Math.max(44, pillLabel.implicitWidth + 18)
-        opacity: enabled ? 1.0 : 0.45
-
-        Text {
-            id: pillLabel
-            anchors.centerIn: parent
-            text: pill.label
-            font.family: Config.theme.font
-            font.pixelSize: Styling.fontSize(-1)
-            font.weight: pill.selected ? Font.Bold : Font.Normal
-            color: pill.item
-        }
-
-        HoverHandler {
-            id: pillHover
-        }
-
-        TapHandler {
-            onTapped: pill.activated()
-        }
     }
 
     readonly property var blurVariants: [
@@ -258,7 +209,7 @@ Item {
                 fillMode: Image.PreserveAspectFit
                 smooth: true
 
-                layer.enabled: true
+                layer.enabled: visible
                 layer.effect: MultiEffect {
                     colorization: 1.0
                     colorizationColor: tabBtn.item
@@ -1248,55 +1199,8 @@ Item {
         }
     }
 
-    Item {
-        id: colorPickerContainer
-        anchors.fill: parent
-        clip: true
-
-        opacity: root.colorPickerActive ? 1 : 0
-        transform: Translate {
-            x: root.colorPickerActive ? 0 : 30
-
-            Behavior on x {
-                enabled: Styling.animDuration > 0
-                NumberAnimation {
-                    duration: Styling.animDuration / 2
-                    easing.type: Easing.OutQuart
-                }
-            }
-        }
-
-        Behavior on opacity {
-            enabled: Styling.animDuration > 0
-            NumberAnimation {
-                duration: Styling.animDuration / 2
-                easing.type: Easing.OutQuart
-            }
-        }
-
-        enabled: root.colorPickerActive
-
-        MouseArea {
-            anchors.fill: parent
-            enabled: root.colorPickerActive
-            hoverEnabled: true
-            acceptedButtons: Qt.AllButtons
-            onPressed: event => event.accepted = true
-            onReleased: event => event.accepted = true
-            onWheel: event => event.accepted = true
-        }
-
-        ColorPickerView {
-            id: colorPickerContent
-            anchors.fill: parent
-            anchors.leftMargin: root.sideMargin
-            anchors.rightMargin: root.sideMargin
-            colorNames: root.colorPickerColorNames
-            currentColor: root.colorPickerCurrentColor
-            dialogTitle: root.colorPickerDialogTitle
-
-            onColorSelected: color => root.handleColorSelected(color)
-            onClosed: root.closeColorPicker()
-        }
+    ColorPickerOverlay {
+        id: colorPickerOverlay
+        sideMargin: root.sideMargin
     }
 }

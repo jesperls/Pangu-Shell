@@ -203,15 +203,9 @@ Item {
                     text: Icons.bellSlash
                     font.family: Icons.font
                     font.pixelSize: 64
-                    color: Colors.overSurfaceVariant
+                    color: Styling.srItem("pane")
                     opacity: 0.25
                     anchors.horizontalCenter: parent.horizontalCenter
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        brightness: 1.0
-                        colorization: 1.0
-                        colorizationColor: Styling.srItem("pane")
-                    }
                 }
             }
         }

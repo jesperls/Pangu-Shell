@@ -53,6 +53,8 @@ QtObject {
     function cleanFrozenFrames() {
         if (typeof freezeCleanupProcess === "undefined" || !freezeCleanupProcess || root.monitors.length === 0)
             return;
+        if (freezeCleanupProcess.running)
+            freezeCleanupProcess.running = false;
         const files = root.monitors.map(m => root.tempPathBase + "_" + m.name + ".png");
         freezeCleanupProcess.command = ["rm", "-f", "--"].concat(files);
         freezeCleanupProcess.running = true;
@@ -144,11 +146,15 @@ QtObject {
             root.runLensScript();
         } else if (mode === "ocr" || mode === "qr") {
             toolImagePath = finalPath;
+            if (toolProcess.running)
+                toolProcess.running = false;
             toolProcess.command = mode === "ocr"
                 ? ["bash", Paths.script("ocr.sh"), LauncherActions.ocrLangString(), toolImagePath]
                 : ["bash", Paths.script("qr_scan.sh"), toolImagePath];
             toolProcess.running = true;
         } else {
+            if (copyProcess.running)
+                copyProcess.running = false;
             copyProcess.running = true;
             root.imageSaved(finalPath);
         }
@@ -157,6 +163,8 @@ QtObject {
     property Process toolProcess: Process {
         id: toolProcess
         onExited: {
+            if (cleanupProcess.running)
+                cleanupProcess.running = false;
             cleanupProcess.command = ["rm", "-f", "--", root.toolImagePath];
             cleanupProcess.running = true;
         }
@@ -188,6 +196,8 @@ QtObject {
         stderr: StdioCollector {}
         onExited: exitCode => {
             if (exitCode === 0) {
+                if (cleanupProcess.running)
+                    cleanupProcess.running = false;
                 cleanupProcess.command = ["rm", "-f", "--", root.lensPath];
                 cleanupProcess.running = true;
             } else {
@@ -352,6 +362,8 @@ QtObject {
     }
 
     function runLensScript() {
+        if (verifyImageProcess.running)
+            verifyImageProcess.running = false;
         verifyImageProcess.command = ["test", "-f", root.lensPath];
         verifyImageProcess.running = true;
     }
@@ -360,6 +372,8 @@ QtObject {
         id: verifyImageProcess
         onExited: exitCode => {
             if (exitCode === 0) {
+                if (lensProcess.running)
+                    lensProcess.running = false;
                 lensProcess.command = ["bash", Paths.script("google_lens.sh"), root.lensPath];
                 lensProcess.running = true;
             } else {

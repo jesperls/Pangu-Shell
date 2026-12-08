@@ -40,7 +40,7 @@ def atomic_write(path, content):
 
 def read_index(root):
     path = root / 'index.json'
-    text = path.read_text() if path.exists() else ''
+    text = path.read_text(encoding='utf-8') if path.exists() else ''
     data = json.loads(text) if text.strip() else {'order': [], 'notes': {}}
     if not isinstance(data, dict) or not isinstance(data.get('order'), list) or not isinstance(data.get('notes'), dict):
         raise ValueError('Invalid notes index; restore index.json before editing notes')
@@ -95,11 +95,11 @@ def operate(root, request):
         if action == 'list':
             return {'notes': listing(root, index)}
         if action == 'read':
-            content = note_path(root, index, key).read_text()
+            content = note_path(root, index, key).read_text(encoding='utf-8')
             return {'id': key, 'content': content, 'revision': revision(content)}
         if action == 'save':
             path = note_path(root, index, key)
-            previous = path.read_text()
+            previous = path.read_text(encoding='utf-8')
             if revision(previous) != request['revision']:
                 raise ValueError('Note changed on disk. Copy your unsaved text before reloading it')
             content = request['content']

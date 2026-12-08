@@ -21,7 +21,7 @@ StyledRect {
         if (!GlobalStates.wallpaperManager) return "";
         let path = GlobalStates.wallpaperManager.currentWallpaper;
         let frame = GlobalStates.wallpaperManager.getLockscreenFramePath(path);
-        return frame ? "file://" + frame : "";
+        return Paths.toFileUrl(frame);
     }
 
     visible: MprisController.activePlayer !== null || wallpaperPath !== ""

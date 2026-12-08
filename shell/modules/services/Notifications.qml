@@ -127,12 +127,21 @@ Singleton {
 
     property bool silent: false
     property int unreadCount: 0
-    property bool viewingHistory: false
+    property int _historyViewers: 0
+    readonly property bool viewingHistory: _historyViewers > 0
     property list<Notif> list: []
     property var popupList: list.filter(notif => notif.popup)
     property bool popupInhibited: silent
     property var latestTimeForApp: ({})
     property var hoveredScreens: ({})
+
+    function beginViewingHistory() {
+        root._historyViewers++;
+    }
+
+    function endViewingHistory() {
+        root._historyViewers = Math.max(0, root._historyViewers - 1);
+    }
 
     function markAllRead() {
         root.unreadCount = 0;

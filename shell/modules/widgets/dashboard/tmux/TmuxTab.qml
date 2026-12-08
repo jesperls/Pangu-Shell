@@ -200,6 +200,8 @@ Item {
     }
 
     function confirmDeleteSession() {
+        if (killProcess.running)
+            killProcess.running = false;
         killProcess.command = ["tmux", "kill-session", "-t", sessionToDelete];
         killProcess.running = true;
         cancelDeleteMode();
@@ -216,6 +218,8 @@ Item {
 
     function confirmRenameSession() {
         if (newSessionName.trim() !== "" && newSessionName !== sessionToRename) {
+            if (renameProcess.running)
+                renameProcess.running = false;
             renameProcess.command = ["tmux", "rename-session", "-t", sessionToRename, "--", newSessionName.trim()];
             renameProcess.running = true;
         } else {
@@ -224,7 +228,8 @@ Item {
     }
 
     function refreshTmuxSessions() {
-        tmuxProcess.running = true;
+        if (!tmuxProcess.running)
+            tmuxProcess.running = true;
     }
 
     function loadSessionInfo(sessionName) {
@@ -249,6 +254,8 @@ Item {
     function switchToWindow(sessionName, windowIndex) {
         if (!sessionName || windowIndex === undefined)
             return;
+        if (switchWindowProcess.running)
+            switchWindowProcess.running = false;
         switchWindowProcess.command = ["tmux", "select-window", "-t", `${sessionName}:${windowIndex}`];
         switchWindowProcess.running = true;
     }
@@ -256,6 +263,8 @@ Item {
     function focusPane(sessionName, paneIndex) {
         if (!sessionName || paneIndex === undefined)
             return;
+        if (focusPaneProcess.running)
+            focusPaneProcess.running = false;
         focusPaneProcess.command = ["tmux", "select-pane", "-t", `${sessionName}:.${paneIndex}`];
         focusPaneProcess.running = true;
     }

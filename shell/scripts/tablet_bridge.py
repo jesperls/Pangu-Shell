@@ -577,7 +577,7 @@ def find_grab_helper() -> str | None:
 def kill_remote_grab_helper(adb_bin: str, serial: str, timeout: float = 2.0) -> None:
     cmd = (
         "pid=$(cat /data/local/tmp/pangu-tablet-grab.pid 2>/dev/null); "
-        "[ -n \"$pid\" ] && kill \"$pid\" 2>/dev/null; "
+        "if [ -n \"$pid\" ] && [ \"$(cat /proc/$pid/comm 2>/dev/null)\" = pangu-tablet-gr ]; then kill \"$pid\" 2>/dev/null; fi; "
         "pkill -x pangu-tablet-gr 2>/dev/null || true"
     )
     try:
@@ -1316,8 +1316,8 @@ def run_bridge(adb_bin: str, loader: ConfigLoader) -> int:
                         mux_mode = True
                         helper_used = True
                         grab_active = (use_pen and suppress_pen) or suppress_touch
-            elif use_pen:
-                # Non-arm64 fallback without mux helper: fall back to pen-only stream.
+            if not mux_mode and use_pen:
+                # Fallback without mux helper (non-arm64 or helper unavailable): stream pen only.
                 use_touchpad = False
                 if ui_tp is not None:
                     try:
@@ -1426,7 +1426,10 @@ def run_bridge(adb_bin: str, loader: ConfigLoader) -> int:
 
         try:
             while not stop_flag:
-                ready, _, _ = select.select([fd], [], [], 0.15)
+                try:
+                    ready, _, _ = select.select([fd], [], [], 0.15)
+                except OSError:
+                    break
                 now = time.monotonic()
                 if loader.dirty or (now - last_cfg_poll) >= 0.15:
                     last_cfg_poll = now
@@ -1474,7 +1477,10 @@ def run_bridge(adb_bin: str, loader: ConfigLoader) -> int:
                         break
                     continue
 
-                chunk = os.read(fd, frame_size * 32)
+                try:
+                    chunk = os.read(fd, frame_size * 32)
+                except OSError:
+                    break
                 if not chunk:
                     break
                 buf.extend(chunk)
@@ -1697,15 +1703,22 @@ def run_bridge(adb_bin: str, loader: ConfigLoader) -> int:
                 except (OSError, subprocess.SubprocessError):
                     try:
                         keepawake_proc.kill()
-                    except OSError:
+                        keepawake_proc.wait(timeout=0.5)
+                    except (OSError, subprocess.SubprocessError):
                         pass
+            if proc.stdout is not None:
+                try:
+                    proc.stdout.close()
+                except OSError:
+                    pass
             try:
                 proc.terminate()
                 proc.wait(timeout=1.0)
             except (OSError, subprocess.SubprocessError):
                 try:
                     proc.kill()
-                except OSError:
+                    proc.wait(timeout=1.0)
+                except (OSError, subprocess.SubprocessError):
                     pass
             if helper_used:
                 kill_remote_grab_helper(adb_bin, serial, timeout=1.5)

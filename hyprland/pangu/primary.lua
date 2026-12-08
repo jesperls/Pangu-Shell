@@ -7,6 +7,14 @@ end
 
 local cached_primary_name = nil
 
+if hl.on then
+  hl.on("monitor.removed", function(monitor)
+    if monitor and monitor.name == cached_primary_name then
+      cached_primary_name = nil
+    end
+  end)
+end
+
 local M = {}
 
 function M.monitor(monitor)

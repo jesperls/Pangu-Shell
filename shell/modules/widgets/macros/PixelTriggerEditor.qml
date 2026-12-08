@@ -312,7 +312,7 @@ ColumnLayout {
                         smooth: false
                         fillMode: Image.PreserveAspectFit
                         source: root.isArea && root.livePreviewPath.length > 0
-                            ? ("file://" + root.livePreviewPath + "?t=" + root.livePreviewStamp)
+                            ? (Paths.toFileUrl(root.livePreviewPath) + "?t=" + root.livePreviewStamp)
                             : ""
                     }
                 }
@@ -576,7 +576,7 @@ ColumnLayout {
                     smooth: false
                     fillMode: Image.PreserveAspectFit
                     source: root.baselinePath.length > 0
-                        ? ("file://" + root.baselinePath + "?v=" + root.baselineStamp)
+                        ? (Paths.toFileUrl(root.baselinePath) + "?v=" + root.baselineStamp)
                         : ""
                 }
             }

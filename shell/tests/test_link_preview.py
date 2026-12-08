@@ -124,11 +124,14 @@ class LinkPreviewTest(unittest.TestCase):
             "author_name": "Author",
             "thumbnail_url": "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
         }).encode("utf-8")
-        with patch.object(
-            lp.urllib.request,
-            "urlopen",
-            return_value=_FakeResponse(payload, "https://www.youtube.com/oembed", "application/json"),
-        ):
+        host_map = {"i.ytimg.com": ["142.250.190.46"]}
+
+        class _FakeOpener:
+            def open(self, req, timeout=5):
+                return _FakeResponse(payload, "https://www.youtube.com/oembed", "application/json")
+
+        with patch.object(lp.socket, "getaddrinfo", side_effect=_fake_addrinfo(host_map)), \
+             patch.object(lp.urllib.request, "build_opener", return_value=_FakeOpener()):
             result = lp.fetch_youtube_metadata("https://youtu.be/dQw4w9WgXcQ")
         self.assertEqual(result["image"], "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg")
 

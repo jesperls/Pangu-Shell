@@ -118,8 +118,8 @@ Item {
 
     Item {
         id: dockContent
-        implicitWidth: root.isVertical ? root.dockSize : dockLayoutHorizontal.implicitWidth + 16
-        implicitHeight: root.isVertical ? dockLayoutVertical.implicitHeight + 16 : root.dockSize
+        implicitWidth: root.isVertical ? root.dockSize : ((dockLayoutLoader.item?.implicitWidth ?? 0) + 16)
+        implicitHeight: root.isVertical ? ((dockLayoutLoader.item?.implicitHeight ?? 0) + 16) : root.dockSize
     }
 
     MouseArea {
@@ -386,265 +386,197 @@ Item {
                 enableShadow: false
             }
 
-            RowLayout {
-                id: dockLayoutHorizontal
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top
-                anchors.topMargin: (dockContent.implicitHeight - implicitHeight) / 2
-                spacing: Config.dock?.spacing ?? 4
-                visible: !root.isVertical
+            Component {
+                id: dockPinButtonComponent
+                Button {
+                    id: pinButton
+                    implicitWidth: 32
+                    implicitHeight: 32
 
-                Loader {
-                    active: Config.dock?.showPinButton ?? true
-                    visible: active
-                    Layout.alignment: Qt.AlignVCenter
+                    background: StyledRect {
+                        visible: root.pinned || pinButton.hovered
+                        variant: root.pinned ? "primary" : "focus"
+                        radius: Styling.radius(-2)
+                        enableShadow: false
+                        enableBorder: false
+                    }
 
-                    sourceComponent: Button {
-                        id: pinButton
-                        implicitWidth: 32
-                        implicitHeight: 32
+                    contentItem: Text {
+                        text: Icons.pin
+                        font.family: Icons.font
+                        font.pixelSize: 16
+                        color: root.pinned ? Styling.srItem("primary") : Colors.overBackground
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
 
-                        background: StyledRect {
-                            visible: root.pinned || pinButton.hovered
-                            variant: root.pinned ? "primary" : "focus"
-                            radius: Styling.radius(-2)
-                            enableShadow: false
-                            enableBorder: false
-                        }
-
-                        contentItem: Text {
-                            text: Icons.pin
-                            font.family: Icons.font
-                            font.pixelSize: 16
-                            color: root.pinned ? Styling.srItem("primary") : Colors.overBackground
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-
-                            rotation: root.pinned ? 0 : 45
-                            Behavior on rotation {
-                                enabled: Styling.animDuration > 0
-                                NumberAnimation {
-                                    duration: Styling.animDuration / 2
-                                }
-                            }
-
-                            Behavior on color {
-                                enabled: Styling.animDuration > 0
-                                ColorAnimation {
-                                    duration: Styling.animDuration / 2
-                                }
+                        rotation: root.pinned ? 0 : 45
+                        Behavior on rotation {
+                            enabled: Styling.animDuration > 0
+                            NumberAnimation {
+                                duration: Styling.animDuration / 2
                             }
                         }
 
-                        onClicked: if (Config.dock) Config.dock.pinnedOnStartup = !root.pinned
-
-                        StyledToolTip {
-                            show: pinButton.hovered
-                            tooltipText: root.pinned ? "Unpin dock" : "Pin dock"
+                        Behavior on color {
+                            enabled: Styling.animDuration > 0
+                            ColorAnimation {
+                                duration: Styling.animDuration / 2
+                            }
                         }
                     }
-                }
 
-                Loader {
-                    active: Config.dock?.showPinButton ?? true
-                    visible: active
-                    Layout.alignment: Qt.AlignVCenter
+                    onClicked: if (Config.dock) Config.dock.pinnedOnStartup = !root.pinned
 
-                    sourceComponent: Separator {
-                        vert: true
-                        implicitHeight: (Config.dock?.iconSize ?? 40) * 0.6
-                    }
-                }
-
-                Repeater {
-                    model: TaskbarApps.apps
-
-                    DockAppButton {
-                        required property var modelData
-                        appToplevel: modelData
-                        Layout.alignment: Qt.AlignVCenter
-                        dockPosition: root.position
-                    }
-                }
-
-                Loader {
-                    active: Config.dock?.showOverviewButton ?? true
-                    visible: active
-                    Layout.alignment: Qt.AlignVCenter
-
-                    sourceComponent: Separator {
-                        vert: true
-                        implicitHeight: (Config.dock?.iconSize ?? 40) * 0.6
-                    }
-                }
-
-                Loader {
-                    active: Config.dock?.showOverviewButton ?? true
-                    visible: active
-                    Layout.alignment: Qt.AlignVCenter
-
-                    sourceComponent: Button {
-                        id: overviewButton
-                        implicitWidth: 32
-                        implicitHeight: 32
-                        readonly property bool isOpen: Visibilities.getForScreen(root.screenName)?.overview ?? false
-
-                        background: StyledRect {
-                            visible: overviewButton.isOpen || overviewButton.hovered
-                            variant: overviewButton.isOpen ? "primary" : "focus"
-                            radius: Styling.radius(-2)
-                            enableShadow: false
-                            enableBorder: false
-                        }
-
-                        contentItem: Text {
-                            text: Icons.overview
-                            font.family: Icons.font
-                            font.pixelSize: 18
-                            color: overviewButton.isOpen ? Styling.srItem("primary") : Colors.overBackground
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                        }
-
-                        onClicked: {
-                            Visibilities.setActiveModule(overviewButton.isOpen ? "" : "overview", root.screenName);
-                        }
-
-                        StyledToolTip {
-                            show: overviewButton.hovered
-                            tooltipText: "Overview"
-                        }
+                    StyledToolTip {
+                        show: pinButton.hovered
+                        tooltipText: root.pinned ? "Unpin dock" : "Pin dock"
                     }
                 }
             }
 
-            ColumnLayout {
-                id: dockLayoutVertical
+            Component {
+                id: dockOverviewButtonComponent
+                Button {
+                    id: overviewButton
+                    implicitWidth: 32
+                    implicitHeight: 32
+                    readonly property bool isOpen: Visibilities.getForScreen(root.screenName)?.overview ?? false
+
+                    background: StyledRect {
+                        visible: overviewButton.isOpen || overviewButton.hovered
+                        variant: overviewButton.isOpen ? "primary" : "focus"
+                        radius: Styling.radius(-2)
+                        enableShadow: false
+                        enableBorder: false
+                    }
+
+                    contentItem: Text {
+                        text: Icons.overview
+                        font.family: Icons.font
+                        font.pixelSize: 18
+                        color: overviewButton.isOpen ? Styling.srItem("primary") : Colors.overBackground
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    onClicked: {
+                        Visibilities.setActiveModule(overviewButton.isOpen ? "" : "overview", root.screenName);
+                    }
+
+                    StyledToolTip {
+                        show: overviewButton.hovered
+                        tooltipText: "Overview"
+                    }
+                }
+            }
+
+            Loader {
+                id: dockLayoutLoader
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: dockContainer.cornerSize + (dockContent.implicitHeight - implicitHeight) / 2
-                spacing: Config.dock?.spacing ?? 4
-                visible: root.isVertical
+                y: root.isVertical ? (dockContainer.cornerSize + (dockContent.implicitHeight - implicitHeight) / 2) : ((dockContent.implicitHeight - implicitHeight) / 2)
+                sourceComponent: root.isVertical ? dockLayoutVerticalComponent : dockLayoutHorizontalComponent
+            }
 
-                Loader {
-                    active: Config.dock?.showPinButton ?? true
-                    visible: active
-                    Layout.alignment: Qt.AlignHCenter
+            Component {
+                id: dockLayoutHorizontalComponent
+                RowLayout {
+                    spacing: Config.dock?.spacing ?? 4
 
-                    sourceComponent: Button {
-                        id: pinButtonV
-                        implicitWidth: 32
-                        implicitHeight: 32
+                    Loader {
+                        active: Config.dock?.showPinButton ?? true
+                        visible: active
+                        Layout.alignment: Qt.AlignVCenter
+                        sourceComponent: dockPinButtonComponent
+                    }
 
-                        background: StyledRect {
-                            visible: root.pinned || pinButtonV.hovered
-                            variant: root.pinned ? "primary" : "focus"
-                            radius: Styling.radius(-2)
-                            enableShadow: false
-                            enableBorder: false
-                        }
-
-                        contentItem: Text {
-                            text: Icons.pin
-                            font.family: Icons.font
-                            font.pixelSize: 16
-                            color: root.pinned ? Styling.srItem("primary") : Colors.overBackground
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-
-                            rotation: root.pinned ? 0 : 45
-                            Behavior on rotation {
-                                enabled: Styling.animDuration > 0
-                                NumberAnimation {
-                                    duration: Styling.animDuration / 2
-                                }
-                            }
-
-                            Behavior on color {
-                                enabled: Styling.animDuration > 0
-                                ColorAnimation {
-                                    duration: Styling.animDuration / 2
-                                }
-                            }
-                        }
-
-                        onClicked: if (Config.dock) Config.dock.pinnedOnStartup = !root.pinned
-
-                        StyledToolTip {
-                            show: pinButtonV.hovered
-                            tooltipText: root.pinned ? "Unpin dock" : "Pin dock"
+                    Loader {
+                        active: Config.dock?.showPinButton ?? true
+                        visible: active
+                        Layout.alignment: Qt.AlignVCenter
+                        sourceComponent: Separator {
+                            vert: true
+                            implicitHeight: (Config.dock?.iconSize ?? 40) * 0.6
                         }
                     }
-                }
 
-                Loader {
-                    active: Config.dock?.showPinButton ?? true
-                    visible: active
-                    Layout.alignment: Qt.AlignHCenter
+                    Repeater {
+                        model: TaskbarApps.apps
 
-                    sourceComponent: Separator {
-                        vert: false
-                        implicitWidth: (Config.dock?.iconSize ?? 40) * 0.6
+                        DockAppButton {
+                            required property var modelData
+                            appToplevel: modelData
+                            Layout.alignment: Qt.AlignVCenter
+                            dockPosition: root.position
+                        }
+                    }
+
+                    Loader {
+                        active: Config.dock?.showOverviewButton ?? true
+                        visible: active
+                        Layout.alignment: Qt.AlignVCenter
+                        sourceComponent: Separator {
+                            vert: true
+                            implicitHeight: (Config.dock?.iconSize ?? 40) * 0.6
+                        }
+                    }
+
+                    Loader {
+                        active: Config.dock?.showOverviewButton ?? true
+                        visible: active
+                        Layout.alignment: Qt.AlignVCenter
+                        sourceComponent: dockOverviewButtonComponent
                     }
                 }
+            }
 
-                Repeater {
-                    model: TaskbarApps.apps
+            Component {
+                id: dockLayoutVerticalComponent
+                ColumnLayout {
+                    spacing: Config.dock?.spacing ?? 4
 
-                    DockAppButton {
-                        required property var modelData
-                        appToplevel: modelData
+                    Loader {
+                        active: Config.dock?.showPinButton ?? true
+                        visible: active
                         Layout.alignment: Qt.AlignHCenter
-                        dockPosition: root.position
+                        sourceComponent: dockPinButtonComponent
                     }
-                }
 
-                Loader {
-                    active: Config.dock?.showOverviewButton ?? true
-                    visible: active
-                    Layout.alignment: Qt.AlignHCenter
-
-                    sourceComponent: Separator {
-                        vert: false
-                        implicitWidth: (Config.dock?.iconSize ?? 40) * 0.6
+                    Loader {
+                        active: Config.dock?.showPinButton ?? true
+                        visible: active
+                        Layout.alignment: Qt.AlignHCenter
+                        sourceComponent: Separator {
+                            vert: false
+                            implicitWidth: (Config.dock?.iconSize ?? 40) * 0.6
+                        }
                     }
-                }
 
-                Loader {
-                    active: Config.dock?.showOverviewButton ?? true
-                    visible: active
-                    Layout.alignment: Qt.AlignHCenter
+                    Repeater {
+                        model: TaskbarApps.apps
 
-                    sourceComponent: Button {
-                        id: overviewButtonV
-                        implicitWidth: 32
-                        implicitHeight: 32
-                        readonly property bool isOpen: Visibilities.getForScreen(root.screenName)?.overview ?? false
-
-                        background: StyledRect {
-                            visible: overviewButtonV.isOpen || overviewButtonV.hovered
-                            variant: overviewButtonV.isOpen ? "primary" : "focus"
-                            radius: Styling.radius(-2)
-                            enableShadow: false
-                            enableBorder: false
+                        DockAppButton {
+                            required property var modelData
+                            appToplevel: modelData
+                            Layout.alignment: Qt.AlignHCenter
+                            dockPosition: root.position
                         }
+                    }
 
-                        contentItem: Text {
-                            text: Icons.overview
-                            font.family: Icons.font
-                            font.pixelSize: 18
-                            color: overviewButtonV.isOpen ? Styling.srItem("primary") : Colors.overBackground
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
+                    Loader {
+                        active: Config.dock?.showOverviewButton ?? true
+                        visible: active
+                        Layout.alignment: Qt.AlignHCenter
+                        sourceComponent: Separator {
+                            vert: false
+                            implicitWidth: (Config.dock?.iconSize ?? 40) * 0.6
                         }
+                    }
 
-                        onClicked: {
-                            Visibilities.setActiveModule(overviewButtonV.isOpen ? "" : "overview", root.screenName);
-                        }
-
-                        StyledToolTip {
-                            show: overviewButtonV.hovered
-                            tooltipText: "Overview"
-                        }
+                    Loader {
+                        active: Config.dock?.showOverviewButton ?? true
+                        visible: active
+                        Layout.alignment: Qt.AlignHCenter
+                        sourceComponent: dockOverviewButtonComponent
                     }
                 }
             }

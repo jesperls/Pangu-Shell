@@ -1,10 +1,7 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Effects
 import Quickshell
-import qs.modules.services
 import qs.modules.theme
-import qs.modules.globals
 import qs.config
 
 Button {
@@ -44,8 +41,8 @@ Button {
     readonly property string resolvedIconSource: {
         if (!root.isIconPath) return "";
         const s = root.buttonIcon;
-        if (s === "~") return Quickshell.env("HOME") || "";
-        if (s.startsWith("~/")) return (Quickshell.env("HOME") || "") + s.slice(1);
+        if (s === "~") return Paths.home;
+        if (s.startsWith("~/")) return Paths.home + s.slice(1);
         return s;
     }
 

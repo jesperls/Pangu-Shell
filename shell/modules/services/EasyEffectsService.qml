@@ -184,7 +184,7 @@ Singleton {
 
     Socket {
         id: socket
-        path: (Quickshell.env("XDG_RUNTIME_DIR") || Paths.cacheDir) + "/EasyEffectsServer"
+        path: Paths.runtimeHome + "/EasyEffectsServer"
         connected: false
         onConnectionStateChanged: {
             root.available = connected;

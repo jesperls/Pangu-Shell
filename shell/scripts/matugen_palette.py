@@ -19,7 +19,7 @@ def generate(image, template, base_config, scheme, mode, destination):
         lines = []
         replaced_in = False
         replaced_out = False
-        for line in Path(base_config).read_text().splitlines():
+        for line in Path(base_config).read_text(encoding="utf-8").splitlines():
             if re.match(r"^\s*input_path\s*=", line):
                 lines.append(f"input_path = {json.dumps(str(Path(template).resolve()))}")
                 replaced_in = True
@@ -30,7 +30,7 @@ def generate(image, template, base_config, scheme, mode, destination):
                 lines.append(line)
         if not (replaced_in and replaced_out):
             raise RuntimeError("matugen config missing input_path or output_path")
-        Path(tmp_cfg).write_text("\n".join(lines) + "\n")
+        Path(tmp_cfg).write_text("\n".join(lines) + "\n", encoding="utf-8")
         subprocess.run(
             ["matugen", "image", image, "--source-color-index", "0", "-c", tmp_cfg, "-t", scheme, "-m", mode],
             check=True,

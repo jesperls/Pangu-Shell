@@ -11,6 +11,7 @@ Singleton {
     id: root
 
     property bool isRunning: false
+    property bool paused: false
     property bool isWorkSession: true
     property bool alarmActive: false
     property int completedCycles: 0
@@ -21,8 +22,7 @@ Singleton {
     property double _deadlineMs: 0
 
     readonly property real visualProgress: alarmActive ? 0 : (totalTime > 0 ? Math.max(0, Math.min(1, timeLeft / totalTime)) : 0)
-    readonly property bool isResuming: !isRunning && !alarmActive && timeLeft > 0
-        && timeLeft < (isWorkSession ? Config.system.pomodoro.workTime : Config.system.pomodoro.restTime)
+    readonly property bool isResuming: root.paused && !root.isRunning && !root.alarmActive && root.timeLeft > 0
     readonly property string formattedTime: {
         const m = Math.floor(Math.max(0, root.timeLeft) / 60);
         const s = Math.max(0, root.timeLeft) % 60;
@@ -88,6 +88,7 @@ Singleton {
         if (root.timeLeft === configTime || root.totalTime <= 0)
             root.totalTime = root.timeLeft;
         root._deadlineMs = Date.now() + root.timeLeft * 1000;
+        root.paused = false;
         root.isRunning = true;
     }
 
@@ -97,6 +98,7 @@ Singleton {
         root.timeLeft = Math.max(0, Math.ceil((root._deadlineMs - Date.now()) / 1000));
         root._deadlineMs = 0;
         root.isRunning = false;
+        root.paused = root.timeLeft > 0;
     }
 
     function toggleTimer() {
@@ -114,6 +116,7 @@ Singleton {
     function resetTimer() {
         root.stopAlarm();
         root.isRunning = false;
+        root.paused = false;
         root._deadlineMs = 0;
         root.isWorkSession = true;
         root.timeLeft = Config.system.pomodoro.workTime;
@@ -123,6 +126,7 @@ Singleton {
     function switchSession() {
         if (root.isRunning || root.alarmActive)
             return;
+        root.paused = false;
         root.isWorkSession = !root.isWorkSession;
         const configTime = root.isWorkSession ? Config.system.pomodoro.workTime : Config.system.pomodoro.restTime;
         root.timeLeft = configTime;
@@ -135,6 +139,7 @@ Singleton {
         if (root.isRunning) {
             root._deadlineMs = Date.now() + clamped * 1000;
         } else {
+            root.paused = false;
             root.totalTime = clamped;
             if (clamped > 0) {
                 if (root.isWorkSession)
@@ -158,6 +163,7 @@ Singleton {
         if (finishedWork)
             root.completedCycles++;
         root.isRunning = false;
+        root.paused = false;
         root._deadlineMs = 0;
         root.alarmActive = true;
         root.blinkPhase = true;
@@ -201,6 +207,7 @@ Singleton {
     }
 
     function nextSession() {
+        root.paused = false;
         root.isWorkSession = !root.isWorkSession;
         const configTime = root.isWorkSession ? Config.system.pomodoro.workTime : Config.system.pomodoro.restTime;
         root.timeLeft = configTime;
