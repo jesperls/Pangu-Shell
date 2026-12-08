@@ -219,7 +219,6 @@ in
           Unit = {
             Description = "Pangu — desktop shell";
             After = [ cfg.systemd.target ];
-            Before = lib.remove cfg.systemd.target [ "graphical-session.target" ]; # register StatusNotifierWatcher before session tray apps
             BindsTo = [ cfg.systemd.target ];
             PartOf = [ cfg.systemd.target ];
             ConditionEnvironment = "WAYLAND_DISPLAY";
