@@ -6,26 +6,18 @@ import qs.modules.theme
 import qs.config
 import "MpvShaderGenerator.js" as ShaderGenerator
 
-PanelWindow {
+Scope {
     id: wallpaper
 
-    anchors {
-        top: true
-        left: true
-        right: true
-        bottom: true
-    }
-
-    WlrLayershell.layer: WlrLayer.Background
-    WlrLayershell.namespace: "pangu:wallpaper"
-    exclusionMode: ExclusionMode.Ignore
-
-    color: "transparent"
+    required property ShellScreen screen
 
     readonly property string currentScreenName: screen ? screen.name : ""
     readonly property string effectiveWallpaper: WallpaperService.perScreenWallpapers[currentScreenName] || WallpaperService.currentWallpaper
     readonly property bool tintEnabled: WallpaperService.tintEnabled
     readonly property string weScriptPath: WallpaperService.weScriptPath
+    readonly property string activeFileType: getFileType(effectiveWallpaper)
+    readonly property bool usesMpv: activeFileType === "video" || activeFileType === "gif"
+    readonly property bool usesExternalRenderer: usesMpv || activeFileType === "wallpaperengine"
 
     function getFileType(path) { return WallpaperService.getFileType(path); }
     function requestVideoSync() { WallpaperService.requestVideoSync(); }
@@ -39,7 +31,6 @@ PanelWindow {
     property bool shaderWriting: false
     property string pendingShader: ""
     property int shaderSlot: 0
-    readonly property bool usesMpv: ["video", "gif"].includes(getFileType(effectiveWallpaper))
 
     readonly property var optimizedPalette: ["background", "overBackground", "shadow", "surface", "surfaceBright", "surfaceDim", "surfaceContainer", "surfaceContainerHigh", "surfaceContainerHighest", "surfaceContainerLow", "surfaceContainerLowest", "primary", "secondary", "tertiary", "red", "lightRed", "green", "lightGreen", "blue", "lightBlue", "yellow", "lightYellow", "cyan", "lightCyan", "magenta", "lightMagenta"]
 
@@ -224,286 +215,280 @@ PanelWindow {
         }
     }
 
-    Rectangle {
-        id: background
-        anchors.fill: parent
-        color: getFileType(wallpaper.effectiveWallpaper) === 'wallpaperengine' ? "transparent" : Colors.background
-        focus: true
+    Loader {
+        active: wallpaper.screen !== null && !wallpaper.usesExternalRenderer
+        sourceComponent: staticSurfaceComponent
+    }
 
-        Keys.onLeftPressed: {
-            if (WallpaperService.wallpaperPaths.length > 0) {
-                WallpaperService.previousWallpaper();
+    Loader {
+        active: wallpaper.screen !== null && wallpaper.usesExternalRenderer
+        sourceComponent: wallpaper.activeFileType === "wallpaperengine" ? wallpaperEngineComponent : mpvpaperComponent
+    }
+
+    Component {
+        id: staticSurfaceComponent
+
+        PanelWindow {
+            id: surface
+
+            screen: wallpaper.screen
+
+            anchors {
+                top: true
+                left: true
+                right: true
+                bottom: true
             }
-        }
 
-        Keys.onRightPressed: {
-            if (WallpaperService.wallpaperPaths.length > 0) {
-                WallpaperService.nextWallpaper();
+            WlrLayershell.layer: WlrLayer.Background
+            WlrLayershell.namespace: "pangu:wallpaper"
+            exclusionMode: ExclusionMode.Ignore
+
+            color: "transparent"
+
+            Rectangle {
+                id: background
+                anchors.fill: parent
+                color: Colors.background
+                focus: true
+
+                Keys.onLeftPressed: {
+                    if (WallpaperService.wallpaperPaths.length > 0) {
+                        WallpaperService.previousWallpaper();
+                    }
+                }
+
+                Keys.onRightPressed: {
+                    if (WallpaperService.wallpaperPaths.length > 0) {
+                        WallpaperService.nextWallpaper();
+                    }
+                }
+
+                Item {
+                    id: wallImage
+                    anchors.fill: parent
+                    property string source: wallpaper.effectiveWallpaper
+                    property string previousSource: ""
+
+                    onSourceChanged: {
+                        if (previousSource !== "" && source !== previousSource) {
+                            if (Styling.animDuration > 0) {
+                                transitionAnimation.restart();
+                            }
+                        }
+                        previousSource = source;
+                    }
+
+                    SequentialAnimation {
+                        id: transitionAnimation
+
+                        ParallelAnimation {
+                            NumberAnimation {
+                                target: wallImage
+                                property: "scale"
+                                to: 1.01
+                                duration: Styling.animDuration
+                                easing.type: Easing.OutCubic
+                            }
+                            NumberAnimation {
+                                target: wallImage
+                                property: "opacity"
+                                to: 0.5
+                                duration: Styling.animDuration
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+
+                        ParallelAnimation {
+                            NumberAnimation {
+                                target: wallImage
+                                property: "scale"
+                                to: 1.0
+                                duration: Styling.animDuration
+                                easing.type: Easing.OutCubic
+                            }
+                            NumberAnimation {
+                                target: wallImage
+                                property: "opacity"
+                                to: 1.0
+                                duration: Styling.animDuration
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                    }
+
+                    Item {
+                        id: paletteSourceItem
+                        visible: wallpaper.tintEnabled
+                        width: wallpaper.optimizedPalette.length
+                        height: 1
+                        opacity: 0
+
+                        Row {
+                            anchors.fill: parent
+                            Repeater {
+                                model: wallpaper.tintEnabled ? wallpaper.optimizedPalette : []
+                                Rectangle {
+                                    required property string modelData
+                                    width: 1
+                                    height: 1
+                                    color: Colors[modelData]
+                                }
+                            }
+                        }
+                    }
+
+                    ShaderEffectSource {
+                        id: paletteTextureSource
+                        sourceItem: wallpaper.tintEnabled ? paletteSourceItem : null
+                        hideSource: true
+                        visible: false
+                        smooth: false
+                        recursive: false
+                        live: false
+                        Component.onCompleted: if (sourceItem) Qt.callLater(scheduleUpdate)
+                        onSourceItemChanged: if (sourceItem) Qt.callLater(scheduleUpdate)
+                    }
+
+                    Connections {
+                        target: Colors
+                        function onFileChanged() { if (paletteTextureSource.sourceItem) Qt.callLater(paletteTextureSource.scheduleUpdate); }
+                        function onBackgroundChanged() { if (paletteTextureSource.sourceItem) Qt.callLater(paletteTextureSource.scheduleUpdate); }
+                        function onPrimaryChanged() { if (paletteTextureSource.sourceItem) Qt.callLater(paletteTextureSource.scheduleUpdate); }
+                    }
+
+                    Image {
+                        id: rawImage
+                        anchors.fill: parent
+                        source: wallImage.source ? "file://" + encodeURI(wallImage.source).replace(/#/g, "%23").replace(/\?/g, "%3F") : ""
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        smooth: true
+                        sourceSize.width: Math.round(surface.width * (surface.screen?.devicePixelRatio ?? 1))
+                        sourceSize.height: Math.round(surface.height * (surface.screen?.devicePixelRatio ?? 1))
+                        layer.enabled: wallpaper.tintEnabled
+                        layer.effect: ShaderEffect {
+                            property var paletteTexture: paletteTextureSource
+                            property real paletteSize: wallpaper.optimizedPalette.length
+                            property real texWidth: rawImage.width
+                            property real texHeight: rawImage.height
+
+                            vertexShader: "palette.vert.qsb"
+                            fragmentShader: "palette.frag.qsb"
+                        }
+                    }
+                }
             }
-        }
-
-        WallpaperImage {
-            id: wallImage
-            anchors.fill: parent
-            source: wallpaper.effectiveWallpaper
         }
     }
 
-    component WallpaperImage: Item {
-        property string source
-        property string previousSource
+    Component {
+        id: wallpaperEngineComponent
+        QtObject {
+            readonly property string sourceFile: wallpaper.effectiveWallpaper
 
-        onSourceChanged: {
-            if (previousSource !== "" && source !== previousSource) {
-                if (Styling.animDuration > 0) {
-                    transitionAnimation.restart();
-                }
+            function reapply() {
+                weApplyProcess.running = false;
+                weApplyDebounce.restart();
             }
-            previousSource = source;
 
-        }
-
-        SequentialAnimation {
-            id: transitionAnimation
-
-            ParallelAnimation {
-                NumberAnimation {
-                    target: wallImage
-                    property: "scale"
-                    to: 1.01
-                    duration: Styling.animDuration
-                    easing.type: Easing.OutCubic
-                }
-                NumberAnimation {
-                    target: wallImage
-                    property: "opacity"
-                    to: 0.5
-                    duration: Styling.animDuration
-                    easing.type: Easing.OutCubic
+            property Timer weApplyDebounce: Timer {
+                id: weApplyDebounce
+                interval: 50
+                repeat: false
+                onTriggered: {
+                    weApplyProcess.running = !!sourceFile && !!wallpaper.currentScreenName;
                 }
             }
 
-            ParallelAnimation {
-                NumberAnimation {
-                    target: wallImage
-                    property: "scale"
-                    to: 1.0
-                    duration: Styling.animDuration
-                    easing.type: Easing.OutCubic
-                }
-                NumberAnimation {
-                    target: wallImage
-                    property: "opacity"
-                    to: 1.0
-                    duration: Styling.animDuration
-                    easing.type: Easing.OutCubic
+            onSourceFileChanged: {
+                if (sourceFile) {
+                    reapply();
                 }
             }
-        }
 
-        Loader {
-            anchors.fill: parent
-            sourceComponent: {
-                if (!parent.source)
-                    return null;
-
-                var fileType = getFileType(parent.source);
-                if (fileType === 'image') {
-                    return staticImageComponent;
-                } else if (fileType === 'gif' || fileType === 'video') {
-                    return mpvpaperComponent;
-                } else if (fileType === 'wallpaperengine') {
-                    return wallpaperEngineComponent;
+            Component.onCompleted: {
+                if (sourceFile) {
+                    reapply();
                 }
-                return staticImageComponent;  // fallback
             }
 
-            property string sourceFile: parent.source
-        }
+            Component.onDestruction: weApplyProcess.running = false
 
-        Component {
-            id: staticImageComponent
-            Item {
-                id: staticImageRoot
-                width: parent.width
-                height: parent.height
-                property string sourceFile: parent.sourceFile
-                property bool tint: wallpaper.tintEnabled
+            property Connections settingsConn: Connections {
+                target: WallpaperService
+                function onEngineSettingsChanged(path) {
+                    if (path === sourceFile) reapply();
+                }
+            }
 
-                readonly property var optimizedPalette: ["background", "overBackground", "shadow", "surface", "surfaceBright", "surfaceDim", "surfaceContainer", "surfaceContainerHigh", "surfaceContainerHighest", "surfaceContainerLow", "surfaceContainerLowest", "primary", "secondary", "tertiary", "red", "lightRed", "green", "lightGreen", "blue", "lightBlue", "yellow", "lightYellow", "cyan", "lightCyan", "magenta", "lightMagenta"]
+            property Process weApplyProcess: Process {
+                id: weApplyProcess
+                running: false
+                command: sourceFile && wallpaper.currentScreenName ? ["bash", wallpaper.weScriptPath, "apply", sourceFile, wallpaper.currentScreenName] : []
 
-                Item {
-                    id: paletteSourceItem
-                    visible: staticImageRoot.tint
-                    width: staticImageRoot.optimizedPalette.length
-                    height: 1
-                    opacity: 0
-
-                    Row {
-                        anchors.fill: parent
-                        Repeater {
-                            model: staticImageRoot.tint ? staticImageRoot.optimizedPalette : []
-                            Rectangle {
-                                required property string modelData
-                                width: 1
-                                height: 1
-                                color: Colors[modelData]
-                            }
+                stdout: StdioCollector {}
+                stderr: StdioCollector {
+                    onStreamFinished: {
+                        if (text.length > 0) {
+                            console.warn("wallpaperengine apply error:", text);
                         }
                     }
                 }
 
-                ShaderEffectSource {
-                    id: paletteTextureSource
-                    sourceItem: staticImageRoot.tint ? paletteSourceItem : null
-                    hideSource: true
-                    visible: false
-                    smooth: false
-                    recursive: false
-                    live: false
-                    Component.onCompleted: if (sourceItem) Qt.callLater(scheduleUpdate)
-                    onSourceItemChanged: if (sourceItem) Qt.callLater(scheduleUpdate)
-                }
-
-                Connections {
-                    target: Colors
-                    function onFileChanged() { if (paletteTextureSource.sourceItem) Qt.callLater(paletteTextureSource.scheduleUpdate); }
-                    function onBackgroundChanged() { if (paletteTextureSource.sourceItem) Qt.callLater(paletteTextureSource.scheduleUpdate); }
-                    function onPrimaryChanged() { if (paletteTextureSource.sourceItem) Qt.callLater(paletteTextureSource.scheduleUpdate); }
-                }
-
-                Image {
-                    mipmap: true
-                    id: rawImage
-                    anchors.fill: parent
-                    source: parent.sourceFile ? "file://" + encodeURI(parent.sourceFile).replace(/#/g, "%23").replace(/\?/g, "%3F") : ""
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                    smooth: true
-                    sourceSize.width: Math.round(wallpaper.width * (wallpaper.screen?.devicePixelRatio ?? 1))
-                    sourceSize.height: Math.round(wallpaper.height * (wallpaper.screen?.devicePixelRatio ?? 1))
-                    layer.enabled: parent.tint
-                    layer.effect: ShaderEffect {
-                        property var paletteTexture: paletteTextureSource
-                        property real paletteSize: staticImageRoot.optimizedPalette.length
-                        property real texWidth: rawImage.width
-                        property real texHeight: rawImage.height
-
-                        vertexShader: "palette.vert.qsb"
-                        fragmentShader: "palette.frag.qsb"
+                onExited: function (exitCode) {
+                    if (exitCode !== 0) {
+                        console.warn("wallpaperengine apply exited with code:", exitCode);
                     }
                 }
             }
         }
+    }
 
-        Component {
-            id: wallpaperEngineComponent
-            Item {
-                property string sourceFile: parent.sourceFile
+    Component {
+        id: mpvpaperComponent
+        QtObject {
+            readonly property string sourceFile: wallpaper.effectiveWallpaper
+            readonly property string scriptPath: decodeURIComponent(Qt.resolvedUrl("mpvpaper.sh").toString().replace("file://", ""))
 
-                function reapply() {
-                    weApplyProcess.running = false;
-                    weApplyDebounce.restart();
-                }
-
-                Timer {
-                    id: weApplyDebounce
-                    interval: 50
-                    repeat: false
-                    onTriggered: {
-                        weApplyProcess.running = !!sourceFile && !!wallpaper.currentScreenName;
-                    }
-                }
-
-                onSourceFileChanged: {
-                    if (sourceFile) {
-                        reapply();
-                    }
-                }
-
-                Component.onCompleted: {
-                    if (sourceFile) {
-                        reapply();
-                    }
-                }
-
-                Component.onDestruction: weApplyProcess.running = false
-
-                Connections {
-                    target: WallpaperService
-                    function onEngineSettingsChanged(path) {
-                        if (path === sourceFile) reapply();
-                    }
-                }
-
-                Process {
-                    id: weApplyProcess
-                    running: false
-                    command: sourceFile && wallpaper.currentScreenName ? ["bash", wallpaper.weScriptPath, "apply", sourceFile, wallpaper.currentScreenName] : []
-
-                    stdout: StdioCollector {}
-                    stderr: StdioCollector {
-                        onStreamFinished: {
-                            if (text.length > 0) {
-                                console.warn("wallpaperengine apply error:", text);
-                            }
-                        }
-                    }
-
-                    onExited: function (exitCode) {
-                        if (exitCode !== 0) {
-                            console.warn("wallpaperengine apply exited with code:", exitCode);
-                        }
-                    }
-                }
-            }
-        }
-
-        Component {
-            id: mpvpaperComponent
-            Item {
-                property string sourceFile: parent.sourceFile
-                property string scriptPath: decodeURIComponent(Qt.resolvedUrl("mpvpaper.sh").toString().replace("file://", ""))
-
-                Timer {
-                    id: mpvpaperRestartTimer
-                    interval: 100
-                    onTriggered: {
-                        if (sourceFile) {
-                            mpvpaperProcess.running = true;
-                            wallpaper.requestVideoSync();
-                        }
-                    }
-                }
-
-                onSourceFileChanged: {
-                    if (sourceFile) {
-                        mpvpaperProcess.running = false;
-                        mpvpaperRestartTimer.restart();
-                    }
-                }
-
-                Component.onCompleted: {
+            property Timer mpvpaperRestartTimer: Timer {
+                id: mpvpaperRestartTimer
+                interval: 100
+                onTriggered: {
                     if (sourceFile) {
                         mpvpaperProcess.running = true;
                         wallpaper.requestVideoSync();
                     }
                 }
+            }
 
-                Component.onDestruction: mpvpaperProcess.running = false
+            onSourceFileChanged: {
+                if (sourceFile) {
+                    mpvpaperProcess.running = false;
+                    mpvpaperRestartTimer.restart();
+                }
+            }
 
-                Process {
-                    id: mpvpaperProcess
-                    running: false
-                    command: sourceFile && wallpaper.currentScreenName ? ["bash", scriptPath, sourceFile, (wallpaper.tintEnabled ? wallpaper.mpvShaderPath : ""), wallpaper.currentScreenName] : []
+            Component.onCompleted: {
+                if (sourceFile) {
+                    mpvpaperProcess.running = true;
+                    wallpaper.requestVideoSync();
+                }
+            }
 
-                    stdout: StdioCollector {}
+            Component.onDestruction: mpvpaperProcess.running = false
 
-                    stderr: StdioCollector {
-                        onStreamFinished: {
-                            if (text.length > 0) {
-                                console.warn("mpvpaper error:", text);
-                            }
+            property Process mpvpaperProcess: Process {
+                id: mpvpaperProcess
+                running: false
+                command: sourceFile && wallpaper.currentScreenName ? ["bash", scriptPath, sourceFile, (wallpaper.tintEnabled ? wallpaper.mpvShaderPath : ""), wallpaper.currentScreenName] : []
+
+                stdout: StdioCollector {}
+
+                stderr: StdioCollector {
+                    onStreamFinished: {
+                        if (text.length > 0) {
+                            console.warn("mpvpaper error:", text);
                         }
                     }
                 }

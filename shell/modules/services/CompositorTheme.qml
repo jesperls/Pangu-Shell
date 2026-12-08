@@ -62,6 +62,21 @@ Singleton {
         return /^-?\d+(\.\d+)?\s+-?\d+(\.\d+)?$/.test(trimmed) ? trimmed : "0 0";
     }
 
+    readonly property bool shellNeedsBlur: {
+        if (!Config.compositor.blurEnabled)
+            return false;
+        const t = Config.theme;
+        const opacities = [
+            t.srBg?.opacity ?? 1.0,
+            t.srBarBg?.opacity ?? 1.0,
+            t.srPopup?.opacity ?? 1.0,
+            t.srPane?.opacity ?? 1.0,
+            t.srCommon?.opacity ?? 1.0,
+            t.srInternalBg?.opacity ?? 1.0
+        ];
+        return opacities.some(v => v < 0.999);
+    }
+
     readonly property real ignoreAlpha: {
         if (Config.compositor.blurExplicitIgnoreAlpha)
             return Config.compositor.blurIgnoreAlphaValue;
@@ -145,14 +160,14 @@ hl.layer_rule({
     no_anim = true,
 })
 
-hl.layer_rule({
+${shellNeedsBlur ? `hl.layer_rule({
     match = { namespace = "^pangu(:(osd|cheatsheet|overview|context-menu|screenshot-overlay|replay-overlay))?$" },
     blur = true,
     blur_popups = true,
     ignore_alpha = ${ignoreAlpha.toFixed(2)},
 })
 
-${c.shadowEnabled && c.floatingShadowOnly ? `hl.window_rule({ match = { float = false }, no_shadow = true })\n\n` : ""}hl.layer_rule({ match = { namespace = "selection" }, no_anim = true }) -- Animations lag behind slurp's drag.
+` : ""}${c.shadowEnabled && c.floatingShadowOnly ? `hl.window_rule({ match = { float = false }, no_shadow = true })\n\n` : ""}hl.layer_rule({ match = { namespace = "selection" }, no_anim = true }) -- Animations lag behind slurp's drag.
 `;
     }
 

@@ -148,12 +148,15 @@ PanelWindow {
         id: visualContent
         anchors.fill: parent
 
-        ScreenFrameContent {
-            id: frameContent
+        Loader {
+            id: frameLoader
             anchors.fill: parent
-            targetScreen: unifiedPanel.targetScreen
-            hasFullscreenWindow: unifiedPanel.hasFullscreenWindow
             z: 1
+            active: Config.bar?.frameEnabled ?? false
+            sourceComponent: ScreenFrameContent {
+                targetScreen: unifiedPanel.targetScreen
+                hasFullscreenWindow: unifiedPanel.hasFullscreenWindow
+            }
         }
 
         BarContent {
