@@ -35,6 +35,7 @@ QtObject {
         { label: "Pywal Export", keywords: "wal pywal sequences export theme", section: "theme", subSection: "general", subLabel: "Theme > General", icon: Icons.palette, isIcon: true },
         { label: "Firefox Theme Export", keywords: "firefox browser userchrome usercontent export theme", section: "theme", subSection: "general", subLabel: "Theme > General", icon: Icons.palette, isIcon: true },
         { label: "Spicetify Theme Export", keywords: "spotify spicetify music export theme", section: "theme", subSection: "general", subLabel: "Theme > General", icon: Icons.palette, isIcon: true },
+        { label: "Luciole Theme Export", keywords: "luciole file manager files export theme", section: "theme", subSection: "general", subLabel: "Theme > General", icon: Icons.palette, isIcon: true },
         { label: "Specular Rim", keywords: "glass highlight rim edge shader frosted", section: "theme", subSection: "general", subLabel: "Theme > General", icon: Icons.palette, isIcon: true },
 
         { label: "Shadow Opacity", keywords: "darkness alpha transparency", section: "theme", subSection: "shadow", subLabel: "Theme > Shadow", icon: Icons.drop, isIcon: true },
@@ -155,6 +156,7 @@ QtObject {
         { label: "Sharp Shadows", keywords: "sharp hard shadow hyprland shadows", section: "compositor", subSection: "shadows", subLabel: "Compositor > Shadows", icon: Icons.drop, isIcon: true },
 
         { label: "Blur Enabled", keywords: "toggle on off transparency hyprland blur", section: "compositor", subSection: "blur", subLabel: "Compositor > Blur", icon: Icons.drop, isIcon: true },
+        { label: "Blur Variant", keywords: "kawase frost ripple drops water fluid prism shimmer acrylic aurora haze hyprland blur", section: "compositor", subSection: "blur", subLabel: "Compositor > Blur", icon: Icons.drop, isIcon: true },
         { label: "Blur Size", keywords: "size radius amount hyprland blur", section: "compositor", subSection: "blur", subLabel: "Compositor > Blur", icon: Icons.circle, isIcon: true },
         { label: "Blur Passes", keywords: "passes quality iterations hyprland blur", section: "compositor", subSection: "blur", subLabel: "Compositor > Blur", icon: Icons.circle, isIcon: true },
         { label: "Blur Xray", keywords: "xray transparency see through hyprland blur", section: "compositor", subSection: "blur", subLabel: "Compositor > Blur", icon: Icons.drop, isIcon: true },
@@ -172,6 +174,13 @@ QtObject {
         { label: "Popups Ignorealpha", keywords: "blur popups alpha threshold", section: "compositor", subSection: "blur", subLabel: "Compositor > Blur", icon: Icons.drop, isIcon: true },
         { label: "Blur Input Methods", keywords: "ime fcitx ibus blur", section: "compositor", subSection: "blur", subLabel: "Compositor > Blur", icon: Icons.drop, isIcon: true },
         { label: "Input Methods Ignorealpha", keywords: "ime blur alpha threshold", section: "compositor", subSection: "blur", subLabel: "Compositor > Blur", icon: Icons.drop, isIcon: true },
+
+        { label: "Inner Glow", keywords: "glow border inner edge highlight hyprland", section: "compositor", subSection: "glow", subLabel: "Compositor > Glow", icon: Icons.lightning, isIcon: true },
+        { label: "Glow Range", keywords: "glow size radius px hyprland", section: "compositor", subSection: "glow", subLabel: "Compositor > Glow", icon: Icons.circle, isIcon: true },
+        { label: "Glow Colors", keywords: "glow active inactive gradient color hyprland", section: "compositor", subSection: "glow", subLabel: "Compositor > Glow", icon: Icons.palette, isIcon: true },
+
+        { label: "Window Wobble", keywords: "wobble jelly spring deformation move resize hyprland", section: "compositor", subSection: "motion", subLabel: "Compositor > Motion", icon: Icons.waveform, isIcon: true },
+        { label: "Motion Blur", keywords: "motion blur move resize drag samples hyprland", section: "compositor", subSection: "motion", subLabel: "Compositor > Motion", icon: Icons.drop, isIcon: true },
 
         { label: "Shell", keywords: "shell panels modules", section: "shell", subSection: "", subLabel: "", icon: Icons.cube, isIcon: true },
         { label: "About", keywords: "about info version pangu", section: "shell", subSection: "about", subLabel: "Shell > About", icon: Icons.cube, isIcon: true },

@@ -479,6 +479,7 @@ Singleton {
                 property bool nvchad: true
                 property bool firefox: true
                 property bool spicetify: true
+                property bool luciole: true
             }
         }
     }
@@ -608,6 +609,7 @@ Singleton {
             property string shadowOffset: "0 0"
             property real shadowScale: 1.0
             property bool blurEnabled: true
+            property int blurVariant: 0
             property int blurSize: 4
             property int blurPasses: 2
             property bool blurIgnoreOpacity: true
@@ -625,6 +627,22 @@ Singleton {
             property real blurPopupsIgnorealpha: 0.2
             property bool blurInputMethods: false
             property real blurInputMethodsIgnorealpha: 0.2
+            property bool glowEnabled: false
+            property int glowRange: 10
+            property int glowRenderPower: 3
+            property var glowColor: ["primary"]
+            property var glowColorInactive: ["surface"]
+            property int glowAngle: 45
+            property int glowInactiveAngle: 45
+            property real glowOpacity: 0.9
+            property bool wobbleEnabled: false
+            property int wobbleMesh: 12
+            property real wobbleStiffness: 200
+            property real wobbleDamping: 12
+            property real wobbleMass: 1.0
+            property real wobbleIntensity: 0.2
+            property bool motionBlurEnabled: false
+            property int motionBlurSamples: 7
         }
     }
 

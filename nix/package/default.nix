@@ -32,6 +32,7 @@
   headsetcontrol,
   hypridle,
   hyprpicker,
+  hyprsunset,
   imagemagick,
   jq,
   kitty,
@@ -59,7 +60,6 @@
   unixtools,
   wireplumber,
   wl-clipboard,
-  wlsunset,
   wtype,
   xvfb-run,
   xdg-terminal-exec,
@@ -211,6 +211,7 @@ let
     headsetcontrol
     hypridle
     hyprpicker
+    hyprsunset
     imagemagick
     jq
     kitty # the dashboard's tmux tab opens sessions in it
@@ -235,7 +236,6 @@ let
     unixtools.hostname
     wireplumber
     wl-clipboard
-    wlsunset
     wtype
     xdg-terminal-exec
     xdg-user-dirs

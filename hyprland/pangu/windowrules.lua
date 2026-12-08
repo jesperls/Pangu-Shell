@@ -25,6 +25,12 @@ for _, class in ipairs({
   hl.window_rule({ match = { class = class }, float = true })
 end
 
+hl.window_rule({
+  match = { class = "^dev\\.noctalia\\.luciole-chooser$" },
+  float = true,
+  center = true,
+})
+
 for _, title in ipairs({
   "^(Open File)$",
   "^(Save File)$",

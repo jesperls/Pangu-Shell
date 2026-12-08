@@ -770,16 +770,21 @@ assert.equal(exportContext.failureCount, 1);
 console.log('Generated files coalesce edits, retain newer output across failures, and stop after three retries');
 
 const nightTimer = {interval: 0, running: false, stop() { this.running = false; }, restart() { this.running = true; }};
+const tempProc = {running: false, command: []};
 const nightContext = {
-    root: {}, active: true, restored: true, stopping: false, restartFailures: 0,
-    restartTimer: nightTimer, wlsunsetProcess: {running: true},
+    root: {temperature: 3800}, active: true, restored: true, stopping: false, restartFailures: 0,
+    restartTimer: nightTimer, hyprsunsetProcess: {running: true}, temperatureProcess: tempProc,
     Config: {initialLoadComplete: true}, console: {warn() {}}
 };
-serviceFunctions('NightLightService.qml', ['reconcile', 'processExited'], nightContext);
+serviceFunctions('NightLightService.qml', ['applyTemperature', 'reconcile', 'processExited'], nightContext);
+nightContext.applyTemperature();
+assert.deepEqual(Array.from(tempProc.command), ['hyprctl', 'hyprsunset', 'temperature', '3800']);
+assert.equal(tempProc.running, true);
+assert.equal(nightContext.hyprsunsetProcess.running, true);
 nightContext.reconcile();
 assert.equal(nightContext.active, true);
 assert.equal(nightContext.stopping, true);
-assert.equal(nightContext.wlsunsetProcess.running, false);
+assert.equal(nightContext.hyprsunsetProcess.running, false);
 nightContext.active = false;
 nightContext.reconcile();
 nightContext.processExited(0);

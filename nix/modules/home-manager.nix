@@ -150,6 +150,11 @@ in
         default = false;
         description = "Prepare Pangu's Spicetify theme directory.";
       };
+      luciole.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Prepare Pangu's Luciole palette directory.";
+      };
     };
   };
 
@@ -212,6 +217,7 @@ in
           Unit = {
             Description = "Pangu — desktop shell";
             After = [ cfg.systemd.target ];
+            Before = lib.remove cfg.systemd.target [ "graphical-session.target" ]; # register StatusNotifierWatcher before session tray apps
             BindsTo = [ cfg.systemd.target ];
             PartOf = [ cfg.systemd.target ];
             ConditionEnvironment = "WAYLAND_DISPLAY";
@@ -299,6 +305,11 @@ in
           "d ${config.xdg.configHome}/spicetify/Themes/Pangu 0755 - - -"
           "f ${config.xdg.configHome}/spicetify/Themes/Pangu/color.ini 0644 - - -"
           "f ${config.xdg.configHome}/spicetify/Themes/Pangu/user.css 0644 - - -"
+        ];
+      })
+      (lib.mkIf cfg.theme.luciole.enable {
+        systemd.user.tmpfiles.rules = [
+          "d ${config.xdg.configHome}/luciole 0755 - - -"
         ];
       })
     ]

@@ -44,6 +44,7 @@ FileView {
         Config.theme.exports?.discord ?? true,
         Config.theme.exports?.firefox ?? true,
         Config.theme.exports?.spicetify ?? true,
+        Config.theme.exports?.luciole ?? true,
         GlobalStates.wallpaperManager?.currentWallpaper ?? ""
     ])
     onExportSettingsChanged: generationTimer.restart()
@@ -85,6 +86,10 @@ FileView {
         id: spicetifyGenerator
     }
 
+    property LucioleGenerator lucioleGenerator: LucioleGenerator {
+        id: lucioleGenerator
+    }
+
     property Timer generationTimer: Timer {
         id: generationTimer
         interval: 100
@@ -107,6 +112,8 @@ FileView {
                 firefoxGenerator.generate(colors);
             if (Config.theme.exports?.spicetify ?? true)
                 spicetifyGenerator.generate(colors);
+            if (Config.theme.exports?.luciole ?? true)
+                lucioleGenerator.generate(colors);
         }
     }
 

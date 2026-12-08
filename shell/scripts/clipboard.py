@@ -115,6 +115,8 @@ def capture():
     if types.returncode:
         return None
     offered = types.stdout.decode().splitlines()
+    if any(mime.strip() == 'x-kde-passwordManagerHint' for mime in offered):
+        return None
     preferred_images = ['image/png', 'image/webp', 'image/jpeg', 'image/gif']
     other_images = [mime for mime in offered if mime.startswith('image/') and mime not in preferred_images]
     candidates = ['text/uri-list'] + [m for m in preferred_images if m in offered] + other_images

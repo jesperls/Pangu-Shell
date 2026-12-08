@@ -18,12 +18,24 @@ Singleton {
         active = !active;
     }
 
+    function applyTemperature() {
+        if (!active || !restored || !Config.initialLoadComplete)
+            return;
+        if (hyprsunsetProcess.running && !stopping) {
+            temperatureProcess.running = false;
+            temperatureProcess.command = ["hyprctl", "hyprsunset", "temperature", String(root.temperature)];
+            temperatureProcess.running = true;
+        } else {
+            reconcile();
+        }
+    }
+
     function reconcile() {
         restartTimer.stop();
         restartFailures = 0;
-        if (wlsunsetProcess.running) {
+        if (hyprsunsetProcess.running) {
             stopping = true;
-            wlsunsetProcess.running = false;
+            hyprsunsetProcess.running = false;
         } else if (!stopping && active && restored && Config.initialLoadComplete) {
             restartTimer.interval = 150;
             restartTimer.restart();
@@ -53,20 +65,20 @@ Singleton {
         if (restored) StateService.set("nightLight", active);
         reconcile();
     }
-    onTemperatureChanged: if (active) reconcile()
+    onTemperatureChanged: if (active) applyTemperature()
     Component.onCompleted: if (StateService.initialized) restore()
 
     Timer {
         id: restartTimer
         onTriggered: {
             if (root.active && root.restored && Config.initialLoadComplete && !root.stopping)
-                wlsunsetProcess.running = true;
+                hyprsunsetProcess.running = true;
         }
     }
 
     Process {
-        id: wlsunsetProcess
-        command: ["wlsunset", "-t", String(root.temperature - 1), "-T", String(root.temperature)]
+        id: hyprsunsetProcess
+        command: ["hyprsunset", "-t", String(root.temperature)]
         stdout: StdioCollector {}
         stderr: StdioCollector {
             onStreamFinished: if (text.trim()) console.warn("Night light:", text.trim())
@@ -74,9 +86,17 @@ Singleton {
         onExited: code => root.processExited(code)
     }
 
+    Process {
+        id: temperatureProcess
+        onExited: code => {
+            if (code !== 0 && root.active)
+                root.reconcile();
+        }
+    }
+
     Timer {
         interval: 30000
-        running: wlsunsetProcess.running
+        running: hyprsunsetProcess.running
         onTriggered: root.restartFailures = 0
     }
 

@@ -59,6 +59,51 @@ Item {
         maxValue: 1
     }
 
+    component ChoicePill: StyledRect {
+        id: pill
+        property string label: ""
+        property bool selected: false
+        signal activated()
+
+        variant: selected ? "primary" : (pillHover.hovered ? "focus" : "common")
+        radius: Styling.radius(-2)
+        implicitHeight: 30
+        implicitWidth: Math.max(44, pillLabel.implicitWidth + 18)
+        opacity: enabled ? 1.0 : 0.45
+
+        Text {
+            id: pillLabel
+            anchors.centerIn: parent
+            text: pill.label
+            font.family: Config.theme.font
+            font.pixelSize: Styling.fontSize(-1)
+            font.weight: pill.selected ? Font.Bold : Font.Normal
+            color: pill.item
+        }
+
+        HoverHandler {
+            id: pillHover
+        }
+
+        TapHandler {
+            onTapped: pill.activated()
+        }
+    }
+
+    readonly property var blurVariants: [
+        { id: 0, label: "Kawase" },
+        { id: 1, label: "Frost" },
+        { id: 2, label: "Ripple" },
+        { id: 3, label: "Drops" },
+        { id: 4, label: "Water" },
+        { id: 5, label: "Fluid Jar" },
+        { id: 6, label: "Prism" },
+        { id: 7, label: "Heat Shimmer" },
+        { id: 8, label: "Acrylic" },
+        { id: 9, label: "Aurora" },
+        { id: 10, label: "Haze" }
+    ]
+
     component BorderGradientRow: ColumnLayout {
         id: gradientRow
         property string label: ""
@@ -370,6 +415,14 @@ Item {
                             SectionButton {
                                 text: "Blur"
                                 sectionId: "blur"
+                            }
+                            SectionButton {
+                                text: "Glow"
+                                sectionId: "glow"
+                            }
+                            SectionButton {
+                                text: "Motion"
+                                sectionId: "motion"
                             }
                         }
 
@@ -743,6 +796,40 @@ Item {
                                 }
                             }
 
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                enabled: Config.compositor.blurEnabled ?? true
+                                opacity: enabled ? 1.0 : 0.5
+
+                                Text {
+                                    text: "Variant"
+                                    font.family: Config.theme.font
+                                    font.pixelSize: Styling.fontSize(0)
+                                    color: Colors.overBackground
+                                }
+
+                                Flow {
+                                    Layout.fillWidth: true
+                                    spacing: 6
+
+                                    Repeater {
+                                        model: root.blurVariants
+                                        delegate: ChoicePill {
+                                            required property var modelData
+                                            label: modelData.label
+                                            selected: (Config.compositor.blurVariant ?? 0) === modelData.id
+                                            onActivated: {
+                                                if ((Config.compositor.blurVariant ?? 0) !== modelData.id) {
+                                                    GlobalStates.markCompositorChanged();
+                                                    Config.compositor.blurVariant = modelData.id;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
                             SettingsNumberInputRow {
                                 label: "Size"
                                 value: Config.compositor.blurSize ?? 8
@@ -916,6 +1003,237 @@ Item {
                                 onValueEdited: newValue => {
                                     GlobalStates.markCompositorChanged();
                                     Config.compositor.blurVibrancyDarkness = newValue;
+                                }
+                            }
+                        }
+
+                        ColumnLayout {
+                            visible: root.currentSection === "glow"
+                            property string settingsSection: "glow"
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Text {
+                                text: "Inner Glow"
+                                font.family: Config.theme.font
+                                font.pixelSize: Styling.fontSize(-1)
+                                font.weight: Font.Medium
+                                color: Colors.overSurfaceVariant
+                                Layout.bottomMargin: -4
+                            }
+
+                            ToggleRow {
+                                label: "Enabled"
+                                checked: Config.compositor.glowEnabled ?? false
+                                onToggled: value => {
+                                    GlobalStates.markCompositorChanged();
+                                    Config.compositor.glowEnabled = value;
+                                }
+                            }
+
+                            SettingsNumberInputRow {
+                                label: "Range"
+                                value: Config.compositor.glowRange ?? 10
+                                minValue: 0
+                                maxValue: 100
+                                suffix: "px"
+                                enabled: Config.compositor.glowEnabled ?? false
+                                onValueEdited: newValue => {
+                                    GlobalStates.markCompositorChanged();
+                                    Config.compositor.glowRange = newValue;
+                                }
+                            }
+
+                            SettingsNumberInputRow {
+                                label: "Render Power"
+                                value: Config.compositor.glowRenderPower ?? 3
+                                minValue: 1
+                                maxValue: 4
+                                enabled: Config.compositor.glowEnabled ?? false
+                                onValueEdited: newValue => {
+                                    GlobalStates.markCompositorChanged();
+                                    Config.compositor.glowRenderPower = newValue;
+                                }
+                            }
+
+                            DecimalInputRow {
+                                label: "Opacity"
+                                value: Config.compositor.glowOpacity ?? 0.9
+                                minValue: 0.0
+                                maxValue: 1.0
+                                enabled: Config.compositor.glowEnabled ?? false
+                                onValueEdited: newValue => {
+                                    GlobalStates.markCompositorChanged();
+                                    Config.compositor.glowOpacity = newValue;
+                                }
+                            }
+
+                            SettingsNumberInputRow {
+                                label: "Glow Angle"
+                                value: Config.compositor.glowAngle ?? 45
+                                minValue: 0
+                                maxValue: 360
+                                suffix: "deg"
+                                enabled: Config.compositor.glowEnabled ?? false
+                                onValueEdited: newValue => {
+                                    GlobalStates.markCompositorChanged();
+                                    Config.compositor.glowAngle = newValue;
+                                }
+                            }
+
+                            SettingsNumberInputRow {
+                                label: "Inactive Angle"
+                                value: Config.compositor.glowInactiveAngle ?? 45
+                                minValue: 0
+                                maxValue: 360
+                                suffix: "deg"
+                                enabled: Config.compositor.glowEnabled ?? false
+                                onValueEdited: newValue => {
+                                    GlobalStates.markCompositorChanged();
+                                    Config.compositor.glowInactiveAngle = newValue;
+                                }
+                            }
+
+                            BorderGradientRow {
+                                label: "Active Glow"
+                                colors: Config.compositor.glowColor || ["primary"]
+                                dialogTitle: "Edit Active Glow Color"
+                                enabled: Config.compositor.glowEnabled ?? false
+                                onColorsEdited: newColors => {
+                                    GlobalStates.markCompositorChanged();
+                                    Config.compositor.glowColor = newColors;
+                                }
+                            }
+
+                            BorderGradientRow {
+                                label: "Inactive Glow"
+                                colors: Config.compositor.glowColorInactive || ["surface"]
+                                dialogTitle: "Edit Inactive Glow Color"
+                                enabled: Config.compositor.glowEnabled ?? false
+                                onColorsEdited: newColors => {
+                                    GlobalStates.markCompositorChanged();
+                                    Config.compositor.glowColorInactive = newColors;
+                                }
+                            }
+                        }
+
+                        ColumnLayout {
+                            visible: root.currentSection === "motion"
+                            property string settingsSection: "motion"
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Text {
+                                text: "Wobble"
+                                font.family: Config.theme.font
+                                font.pixelSize: Styling.fontSize(-1)
+                                font.weight: Font.Medium
+                                color: Colors.overSurfaceVariant
+                                Layout.bottomMargin: -4
+                            }
+
+                            ToggleRow {
+                                label: "Wobble Enabled"
+                                checked: Config.compositor.wobbleEnabled ?? false
+                                onToggled: value => {
+                                    GlobalStates.markCompositorChanged();
+                                    Config.compositor.wobbleEnabled = value;
+                                }
+                            }
+
+                            SettingsNumberInputRow {
+                                label: "Mesh"
+                                value: Config.compositor.wobbleMesh ?? 12
+                                minValue: 2
+                                maxValue: 32
+                                enabled: Config.compositor.wobbleEnabled ?? false
+                                onValueEdited: newValue => {
+                                    GlobalStates.markCompositorChanged();
+                                    Config.compositor.wobbleMesh = newValue;
+                                }
+                            }
+
+                            DecimalInputRow {
+                                label: "Stiffness"
+                                value: Config.compositor.wobbleStiffness ?? 200
+                                minValue: 1
+                                maxValue: 2000
+                                decimals: 1
+                                enabled: Config.compositor.wobbleEnabled ?? false
+                                onValueEdited: newValue => {
+                                    GlobalStates.markCompositorChanged();
+                                    Config.compositor.wobbleStiffness = newValue;
+                                }
+                            }
+
+                            DecimalInputRow {
+                                label: "Damping"
+                                value: Config.compositor.wobbleDamping ?? 12
+                                minValue: 0.1
+                                maxValue: 200
+                                decimals: 1
+                                enabled: Config.compositor.wobbleEnabled ?? false
+                                onValueEdited: newValue => {
+                                    GlobalStates.markCompositorChanged();
+                                    Config.compositor.wobbleDamping = newValue;
+                                }
+                            }
+
+                            DecimalInputRow {
+                                label: "Mass"
+                                value: Config.compositor.wobbleMass ?? 1.0
+                                minValue: 0.1
+                                maxValue: 20
+                                enabled: Config.compositor.wobbleEnabled ?? false
+                                onValueEdited: newValue => {
+                                    GlobalStates.markCompositorChanged();
+                                    Config.compositor.wobbleMass = newValue;
+                                }
+                            }
+
+                            DecimalInputRow {
+                                label: "Intensity"
+                                value: Config.compositor.wobbleIntensity ?? 0.2
+                                minValue: 0.0
+                                maxValue: 2.0
+                                enabled: Config.compositor.wobbleEnabled ?? false
+                                onValueEdited: newValue => {
+                                    GlobalStates.markCompositorChanged();
+                                    Config.compositor.wobbleIntensity = newValue;
+                                }
+                            }
+
+                            Separator {
+                                Layout.fillWidth: true
+                            }
+
+                            Text {
+                                text: "Motion Blur"
+                                font.family: Config.theme.font
+                                font.pixelSize: Styling.fontSize(-1)
+                                font.weight: Font.Medium
+                                color: Colors.overSurfaceVariant
+                                Layout.bottomMargin: -4
+                            }
+
+                            ToggleRow {
+                                label: "Motion Blur Enabled"
+                                checked: Config.compositor.motionBlurEnabled ?? false
+                                onToggled: value => {
+                                    GlobalStates.markCompositorChanged();
+                                    Config.compositor.motionBlurEnabled = value;
+                                }
+                            }
+
+                            SettingsNumberInputRow {
+                                label: "Samples"
+                                value: Config.compositor.motionBlurSamples ?? 7
+                                minValue: 1
+                                maxValue: 32
+                                enabled: Config.compositor.motionBlurEnabled ?? false
+                                onValueEdited: newValue => {
+                                    GlobalStates.markCompositorChanged();
+                                    Config.compositor.motionBlurSamples = newValue;
                                 }
                             }
                         }

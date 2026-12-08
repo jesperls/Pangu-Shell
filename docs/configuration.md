@@ -18,6 +18,7 @@ programs.pangu = {
     kitty.enable = true;
     firefox.enable = false;
     spicetify.enable = false;
+    luciole.enable = false;
   };
   systemd.target = "hyprland-session.target";
   hyprland.bindings.enable = false;
@@ -139,7 +140,7 @@ until the next service start. Removing an override leaves its last saved value.
 Arrays replace arrays. `pinnedapps` overrides target the data directory,
 matching the shell's storage. Unknown file names fail module validation; nested
 settings follow the QML schema. Override metadata lets the UI identify
-Nix-managed values. Theme exports (`theme.exports.{gtk,qt,kitty,discord,nvchad,pywal,firefox,spicetify}`),
+Nix-managed values. Theme exports (`theme.exports.{gtk,qt,kitty,discord,nvchad,pywal,firefox,spicetify,luciole}`),
 clipboard history pruning (`system.clipboard.maxItems`), audio volume
 over-amplification (`system.audio.overAmplify`), and per-device EasyEffects
 preset switching (`system.audio.autoSwitchPresets`) can be configured either

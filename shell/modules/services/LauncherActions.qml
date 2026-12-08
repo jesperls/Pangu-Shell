@@ -102,7 +102,7 @@ Singleton {
                 name: NightLightService.active ? "Night Light: Off" : "Night Light: On",
                 icon: Icons.nightLight,
                 comment: "Toggle warm screen tint",
-                keywords: ["warm", "redshift", "wlsunset", "blue light"],
+                keywords: ["warm", "redshift", "hyprsunset", "blue light"],
                 run: () => NightLightService.toggle()
             },
             {

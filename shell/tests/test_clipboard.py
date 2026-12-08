@@ -125,6 +125,16 @@ class ClipboardTest(unittest.TestCase):
         self.assertEqual([(r['preview'], r['pinned']) for r in rows], [('pinned', 1), ('text-2', 0), ('text-1', 0)])
         self.assertEqual(list(self.data.iterdir()), [])
 
+    def test_capture_skips_password_manager_secrets(self):
+        secret_types = subprocess.CompletedProcess(
+            ['wl-paste', '--list-types'],
+            0,
+            stdout=b'text/plain;charset=utf-8\nx-kde-passwordManagerHint\n',
+        )
+        with patch('clipboard.subprocess.run', return_value=secret_types) as run:
+            self.assertIsNone(clipboard.capture())
+            run.assert_called_once()
+
 
 if __name__ == '__main__':
     unittest.main()

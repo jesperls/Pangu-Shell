@@ -692,6 +692,17 @@ Item {
                                     }
                                 }
                             }
+
+                            ToggleRow {
+                                label: "Luciole Theme Export"
+                                checked: Config.theme.exports.luciole ?? true
+                                onToggled: value => {
+                                    if (value !== Config.theme.exports.luciole) {
+                                        GlobalStates.markThemeChanged();
+                                        Config.theme.exports.luciole = value;
+                                    }
+                                }
+                            }
                         }
                     }
 

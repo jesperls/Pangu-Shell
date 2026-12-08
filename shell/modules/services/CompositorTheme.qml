@@ -42,6 +42,21 @@ Singleton {
         return format(Qt.rgba(c.r, c.g, c.b, c.a * Config.compositorShadowOpacity));
     }
 
+    function glowColor(name, opacity) {
+        const c = color(name);
+        const a = Math.max(0, Math.min(1, opacity));
+        return format(Qt.rgba(c.r, c.g, c.b, c.a * a));
+    }
+
+    function glowSpec(names, angle, opacity, fallback) {
+        if (!names || names.length === 0)
+            return `"${glowColor(fallback, opacity)}"`;
+        if (names.length === 1)
+            return `"${glowColor(names[0], opacity)}"`;
+        const list = names.map(n => `"${glowColor(n, opacity)}"`).join(", ");
+        return `{ colors = { ${list} }, angle = ${angle} }`;
+    }
+
     function sanitizeOffset(value) {
         const trimmed = String(value || "").trim();
         return /^-?\d+(\.\d+)?\s+-?\d+(\.\d+)?$/.test(trimmed) ? trimmed : "0 0";
@@ -86,6 +101,7 @@ Singleton {
         },
         blur = {
             enabled = ${c.blurEnabled},
+            variant = ${c.blurVariant ?? 0},
             size = ${c.blurSize},
             passes = ${c.blurPasses},
             ignore_opacity = ${c.blurIgnoreOpacity},
@@ -101,6 +117,25 @@ Singleton {
             popups_ignorealpha = ${c.blurPopupsIgnorealpha.toFixed(2)},
             input_methods = ${c.blurInputMethods},
             input_methods_ignorealpha = ${c.blurInputMethodsIgnorealpha.toFixed(2)},
+        },
+        glow = {
+            enabled = ${c.glowEnabled ?? false},
+            range = ${c.glowRange ?? 10},
+            render_power = ${c.glowRenderPower ?? 3},
+            color = ${glowSpec(c.glowColor, c.glowAngle ?? 45, c.glowOpacity ?? 0.9, "primary")},
+            color_inactive = ${glowSpec(c.glowColorInactive, c.glowInactiveAngle ?? 45, c.glowOpacity ?? 0.9, "surface")},
+        },
+        wobble = {
+            enabled = ${c.wobbleEnabled ?? false},
+            mesh = ${c.wobbleMesh ?? 12},
+            stiffness = ${(c.wobbleStiffness ?? 200).toFixed(1)},
+            damping = ${(c.wobbleDamping ?? 12).toFixed(1)},
+            mass = ${(c.wobbleMass ?? 1.0).toFixed(2)},
+            intensity = ${(c.wobbleIntensity ?? 0.2).toFixed(2)},
+        },
+        motion_blur = {
+            enabled = ${c.motionBlurEnabled ?? false},
+            samples = ${c.motionBlurSamples ?? 7},
         },
     },
 })

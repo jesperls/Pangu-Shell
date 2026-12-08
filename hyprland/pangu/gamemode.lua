@@ -29,6 +29,8 @@ local function enable(id) -- recreate rules because set_enabled does not re-eval
       match = { workspace = tostring(id) },
       no_anim = true,
       no_blur = true,
+      no_glow = true,
+      no_wobble = true,
     }),
   }
 end
