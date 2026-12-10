@@ -84,8 +84,19 @@ QtObject {
                 Audio.setVolume(Audio.value - 0.05);
                 break;
             case "volume-mute":
-                if (Audio.sink?.audio)
-                    Audio.sink.audio.muted = !Audio.sink.audio.muted;
+                Audio.toggleMute();
+                break;
+            case "mic-mute":
+                Audio.toggleMicMute();
+                break;
+            case "audio-undo":
+                KlangService.undo(1);
+                break;
+            case "audio-redo":
+                KlangService.redo(1);
+                break;
+            case "klang":
+                KlangService.openGui();
                 break;
             case "vpets":
             case "sanctuary":

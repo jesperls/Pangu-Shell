@@ -219,9 +219,9 @@ bind_exec(
 )
 
 bind_exec("", "XF86AudioRaiseVolume", "pangu run volume-up || wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+", "Media: volume up", { repeating = true, locked = true })
-bind_exec("", "XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", "Media: volume down", { repeating = true, locked = true })
-bind_exec("", "XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", "Media: mute", { locked = true })
-bind_exec("", "XF86AudioMicMute", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", "Media: mic mute", { locked = true })
+bind_exec("", "XF86AudioLowerVolume", "pangu run volume-down || wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", "Media: volume down", { repeating = true, locked = true })
+bind_exec("", "XF86AudioMute", "pangu run volume-mute || wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", "Media: mute", { locked = true })
+bind_exec("", "XF86AudioMicMute", "pangu run mic-mute || wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", "Media: mic mute", { locked = true })
 
 for key, spec in pairs({
   XF86AudioPlay = { "playerctl play-pause", "Media: play/pause" },

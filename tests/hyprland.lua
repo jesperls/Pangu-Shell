@@ -290,6 +290,18 @@ assert(
   binds["Media: volume up"].arg:find("pangu run volume-up", 1, true) ~= nil,
   "Volume up key must route through pangu volume-up for overAmplify support"
 )
+assert(
+  binds["Media: volume down"].arg:find("pangu run volume-down", 1, true) ~= nil,
+  "Volume down key must route through pangu volume-down"
+)
+assert(
+  binds["Media: mute"].arg:find("pangu run volume-mute", 1, true) ~= nil,
+  "Mute key must route through pangu volume-mute"
+)
+assert(
+  binds["Media: mic mute"].arg:find("pangu run mic-mute", 1, true) ~= nil,
+  "Mic mute key must route through pangu mic-mute"
+)
 dispatch_log = {}
 floating = false
 binds["Window: resize (right)"]()

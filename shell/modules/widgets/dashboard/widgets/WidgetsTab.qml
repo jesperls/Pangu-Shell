@@ -293,15 +293,11 @@ Rectangle {
                 isToggled: !(Audio.sink?.audio?.muted ?? false)
 
                 onControlValueChanged: newValue => {
-                    if (Audio.sink?.audio) {
-                        Audio.sink.audio.volume = newValue * Audio.hardMaxValue;
-                    }
+                    Audio.setVolume(newValue * Audio.hardMaxValue);
                 }
 
                 onToggled: {
-                    if (Audio.sink?.audio) {
-                        Audio.sink.audio.muted = !Audio.sink.audio.muted;
-                    }
+                    Audio.toggleMute();
                 }
             }
 
@@ -317,15 +313,11 @@ Rectangle {
                 isToggled: !(Audio.source?.audio?.muted ?? false)
 
                 onControlValueChanged: newValue => {
-                    if (Audio.source?.audio) {
-                        Audio.source.audio.volume = newValue;
-                    }
+                    Audio.setMicVolume(newValue);
                 }
 
                 onToggled: {
-                    if (Audio.source?.audio) {
-                        Audio.source.audio.muted = !Audio.source.audio.muted;
-                    }
+                    Audio.toggleMicMute();
                 }
             }
         }

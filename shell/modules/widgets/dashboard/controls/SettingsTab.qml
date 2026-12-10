@@ -412,7 +412,7 @@ Rectangle {
                     section: "mixer"
                 },
                 {
-                    component: "EasyEffectsPanel.qml",
+                    component: "KlangPanel.qml",
                     section: "effects"
                 },
                 {

@@ -11,12 +11,23 @@ StyledRect {
     radius: Styling.radius(4)
     implicitHeight: columnLayout.implicitHeight + 8
 
+    readonly property var activeSinkChain: KlangService.connected ? Audio.nodeDspChain(Audio.sink) : []
+    readonly property string activeSinkTarget: KlangService.connected ? Audio.nodeDspTarget(Audio.sink) : ""
+    readonly property bool sinkDspActive: activeSinkChain.length > 0 && !KlangService.isChainBypassed(activeSinkChain)
+
     onVisibleChanged: {
-        if (visible)
-            EasyEffectsService.refresh();
+        if (visible) {
+            if (KlangService.connected)
+                KlangService.refreshAll();
+            else
+                EasyEffectsService.refresh();
+        }
     }
 
-    Component.onCompleted: EasyEffectsService.initialize()
+    Component.onCompleted: {
+        if (!KlangService.connected)
+            EasyEffectsService.initialize();
+    }
 
     Behavior on implicitHeight {
         enabled: Styling.animDuration > 0
@@ -90,24 +101,82 @@ StyledRect {
                     Layout.preferredWidth: 48
                     Layout.preferredHeight: 48
                     iconName: Icons.faders
-                    isActive: EasyEffectsService.available && !EasyEffectsService.bypassed
+                    isActive: KlangService.connected
+                        ? (root.activeSinkChain.length > 0 ? root.sinkDspActive : true)
+                        : (EasyEffectsService.available && !EasyEffectsService.bypassed)
                     tooltipText: {
+                        if (KlangService.connected) {
+                            if (root.activeSinkChain.length > 0)
+                                return root.sinkDspActive ? "Klang DSP: Active (right-click for console)" : "Klang DSP: Bypassed (right-click for console)";
+                            return "Klang: Connected" + (KlangService.activeProfile ? " (" + KlangService.activeProfile + ")" : "");
+                        }
                         if (!EasyEffectsService.available)
-                            return "EasyEffects: Not running";
+                            return "Klang: Offline (right-click to launch)";
                         return EasyEffectsService.bypassed ? "EasyEffects: Bypassed" : "EasyEffects: Active";
                     }
                     onClicked: {
-                        if (EasyEffectsService.available)
+                        if (KlangService.connected) {
+                            if (root.activeSinkChain.length > 0 && root.activeSinkTarget)
+                                KlangService.setDspBypass(root.activeSinkTarget, null, "toggle");
+                            else
+                                KlangService.openGui();
+                        } else if (EasyEffectsService.available) {
                             EasyEffectsService.setBypass(!EasyEffectsService.bypassed);
-                        else
-                            EasyEffectsService.refresh();
+                        } else {
+                            KlangService.connectNow();
+                        }
                     }
-                    onRightClicked: EasyEffectsService.openApp()
-                    onLongPressed: EasyEffectsService.openApp()
+                    onRightClicked: KlangService.connected ? KlangService.openGui() : (EasyEffectsService.available ? EasyEffectsService.openApp() : KlangService.openGui())
+                    onLongPressed: KlangService.connected ? KlangService.openGui() : (EasyEffectsService.available ? EasyEffectsService.openApp() : KlangService.openGui())
                 }
             }
         }
 
+        // Klang profile pills when klangd is connected
+        Flow {
+            Layout.fillWidth: true
+            Layout.leftMargin: 4
+            Layout.rightMargin: 4
+            Layout.bottomMargin: visible ? 4 : 0
+            spacing: 4
+            visible: KlangService.connected && KlangService.profiles.length > 0
+
+            Repeater {
+                model: KlangService.profiles
+
+                StyledRect {
+                    id: klangProfilePill
+                    required property var modelData
+                    readonly property bool active: Boolean(modelData.active)
+
+                    variant: active ? "primary" : (klangProfileMa.containsMouse ? "focus" : "common")
+                    radius: Styling.radius(0)
+                    implicitWidth: klangProfileLabel.implicitWidth + 16
+                    implicitHeight: 26
+
+                    Text {
+                        id: klangProfileLabel
+                        anchors.centerIn: parent
+                        text: klangProfilePill.modelData.name
+                        textFormat: Text.PlainText
+                        font.family: Config.theme.font
+                        font.pixelSize: Styling.fontSize(-2)
+                        font.weight: klangProfilePill.active ? Font.Bold : Font.Normal
+                        color: klangProfilePill.active ? Styling.srItem("primary") : Colors.overBackground
+                    }
+
+                    MouseArea {
+                        id: klangProfileMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: KlangService.loadProfile(klangProfilePill.modelData.name)
+                    }
+                }
+            }
+        }
+
+        // Legacy EasyEffects preset pills when klangd is offline
         Flow {
             Layout.fillWidth: true
             Layout.leftMargin: 4
@@ -116,7 +185,7 @@ StyledRect {
             spacing: 4
             visible: presetsVisible
 
-            readonly property bool presetsVisible: EasyEffectsService.available && EasyEffectsService.outputPresets.length > 0
+            readonly property bool presetsVisible: !KlangService.connected && EasyEffectsService.available && EasyEffectsService.outputPresets.length > 0
 
             Repeater {
                 model: EasyEffectsService.outputPresets

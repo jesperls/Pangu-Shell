@@ -19,6 +19,25 @@ Item {
     readonly property real sideMargin: (width - contentWidth) / 2
 
     property bool showOutput: true
+    property bool _telemetryAcquired: false
+
+    function _syncTelemetry(active) {
+        if (active === root._telemetryAcquired)
+            return;
+        root._telemetryAcquired = active;
+        if (active)
+            KlangTelemetryService.acquire();
+        else
+            KlangTelemetryService.release();
+    }
+
+    onVisibleChanged: {
+        _syncTelemetry(visible);
+        if (visible && KlangService.connected)
+            KlangService.refreshSnapshot();
+    }
+    Component.onCompleted: _syncTelemetry(visible)
+    Component.onDestruction: _syncTelemetry(false)
 
     Flickable {
         id: flickable
@@ -40,30 +59,52 @@ Item {
                     width: root.contentWidth
                     anchors.horizontalCenter: parent.horizontalCenter
                     title: "Sound"
+                    statusText: KlangService.connected && KlangService.activeProfile ? KlangService.activeProfile : ""
+                    statusColor: Colors.primary
 
-                    actions: [
-                        {
-                            icon: Audio.protectionEnabled ? Icons.shieldCheck : Icons.shield,
-                            tooltip: Audio.protectionEnabled ? "Volume protection enabled" : "Volume protection disabled",
-                            onClicked: function () {
-                                Audio.setProtectionEnabled(!Audio.protectionEnabled);
+                    actions: {
+                        const list = [
+                            {
+                                icon: Audio.protectionEnabled ? Icons.shieldCheck : Icons.shield,
+                                tooltip: Audio.protectionEnabled ? "Volume protection enabled" : "Volume protection disabled",
+                                onClicked: function () {
+                                    Audio.setProtectionEnabled(!Audio.protectionEnabled);
+                                }
                             }
-                        },
-                        {
-                            icon: Icons.faders,
-                            tooltip: "Open audio routing",
-                            onClicked: function () {
-                                ApplicationLauncher.launchCommand(["qpwgraph"]);
-                            }
-                        },
-                        {
-                            icon: Icons.popOpen,
-                            tooltip: "Open PipeWire Volume Control",
-                            onClicked: function () {
-                                ApplicationLauncher.launchCommand(["pavucontrol"]);
-                            }
+                        ];
+                        if (KlangService.connected) {
+                            list.push({
+                                icon: Icons.arrowCounterClockwise,
+                                tooltip: KlangService.canUndo ? "Undo (" + (KlangService.history[KlangService.history.length - 1]?.label || "last action") + ")" : "Nothing to undo",
+                                onClicked: function () {
+                                    KlangService.undo(1);
+                                }
+                            });
+                            list.push({
+                                icon: Icons.popOpen,
+                                tooltip: "Open Klang Console",
+                                onClicked: function () {
+                                    KlangService.openGui();
+                                }
+                            });
+                        } else {
+                            list.push({
+                                icon: Icons.faders,
+                                tooltip: "Open audio routing",
+                                onClicked: function () {
+                                    ApplicationLauncher.launchCommand(["qpwgraph"]);
+                                }
+                            });
+                            list.push({
+                                icon: Icons.popOpen,
+                                tooltip: "Open PipeWire Volume Control",
+                                onClicked: function () {
+                                    ApplicationLauncher.launchCommand(["pavucontrol"]);
+                                }
+                            });
                         }
-                    ]
+                        return list;
+                    }
 
                     RowLayout {
                         spacing: 4
@@ -187,7 +228,7 @@ Item {
                                 Layout.fillWidth: true
                                 node: modelData
                                 isOutput: root.showOutput
-                                isSelected: (root.showOutput ? Audio.sink : Audio.source) === modelData
+                                isSelected: (root.showOutput ? Audio.sink : Audio.source)?.id === modelData?.id
                             }
                         }
                     }
@@ -213,6 +254,7 @@ Item {
                         visible: node !== null
                         icon: root.showOutput ? Icons.speakerHigh : Icons.mic
                         isMainDevice: true
+                        isOutput: root.showOutput
                     }
 
                     Repeater {
@@ -223,6 +265,7 @@ Item {
                             Layout.fillWidth: true
                             node: modelData
                             isMainDevice: false
+                            isOutput: root.showOutput
                         }
                     }
 

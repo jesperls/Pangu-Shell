@@ -72,6 +72,7 @@ let
       programs.pangu.theme = {
         firefox.enable = true;
         spicetify.enable = true;
+        klang.enable = true;
       };
     }).config;
   valid = c: builtins.all (entry: entry.assertion) c.assertions;
@@ -165,6 +166,7 @@ in
     assert builtins.any (
       rule: lib.hasInfix "spicetify/Themes/Pangu/color.ini" rule
     ) themedApps.systemd.user.tmpfiles.rules;
+    assert builtins.any (rule: lib.hasInfix "klang/themes" rule) themedApps.systemd.user.tmpfiles.rules;
     assert !invalid.success && !invalidPreset.success;
     assert builtins.elem "PANGU_WALLPAPERS=/home/pangu-test/My Wallpapers"
       spacedWallpapers.systemd.user.services.pangu.Service.Environment;

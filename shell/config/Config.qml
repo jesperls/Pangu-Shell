@@ -480,6 +480,7 @@ Singleton {
                 property bool firefox: true
                 property bool spicetify: true
                 property bool luciole: true
+                property bool klang: true
             }
         }
     }

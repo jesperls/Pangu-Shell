@@ -1705,3 +1705,104 @@ assert.equal(tabletServiceCtx.Config.tablet.enabled, true, 'Connecting wireless 
 assert.equal(tabletServiceCtx.Config.tablet.deviceSerial, '', 'Connecting wireless should clear a conflicting pinned USB serial');
 assert.equal(tabletPausedGroups.size, 0);
 console.log('Tablet region mapping, Hyprland Lua generation, active area, pressure curve and service tests passed');
+
+const klangEvents = [];
+const klangErrors = [];
+let klangRefreshes = 0;
+let klangSnapshots = 0;
+const klangCtx = {
+    root: {
+        revision: 0,
+        status: {},
+        nodes: [],
+        virtualNodes: [],
+        apps: [],
+        rules: [],
+        profiles: [],
+        links: [],
+        defaultSinkId: null,
+        defaultSourceId: null,
+        _snapshotOnlyTopics: ['graph', 'status'],
+        _fullRefreshQueued: false,
+        lastError: '',
+        _pending: {},
+        snapshotUpdated() { klangSnapshots++; },
+        eventReceived(evt) { klangEvents.push(evt); },
+        rpcError(m, e) { klangErrors.push([m, e]); }
+    },
+    eventRefreshTimer: { restart() { klangRefreshes++; } }
+};
+serviceFunctions('KlangService.qml', [
+    'volumeToDb', 'dbToVolume', 'formatDb', 'slugify', 'effectDisplayName',
+    'isChainBypassed', 'nodeById', 'nodeByName', 'virtualById', 'virtualByNodeId',
+    'dspChainFor', 'targetLabel', 'applySnapshot', 'handleMessage'
+], klangCtx);
+assert.equal(klangCtx.volumeToDb(0, 12), -120);
+assert.ok(Math.abs(klangCtx.volumeToDb(1.0, 12)) < 0.001);
+assert.ok(Math.abs(klangCtx.volumeToDb(0.5, 12) - (60 * Math.log10(0.5))) < 0.001);
+assert.ok(Math.abs(klangCtx.dbToVolume(klangCtx.volumeToDb(0.75, 12)) - 0.75) < 0.001);
+assert.equal(klangCtx.volumeToDb(2.0, 12), 12);
+assert.equal(klangCtx.formatDb(-120), '-∞ dB');
+assert.equal(klangCtx.formatDb(3.5), '+3.5 dB');
+assert.equal(klangCtx.slugify('Voice Comms!'), 'voice-comms');
+assert.equal(klangCtx.effectDisplayName({type: 'parametric_eq'}), 'EQ');
+assert.equal(klangCtx.effectDisplayName({type: 'external', plugin_id: 'http://lsp-plug.in/plugins/lv2/limiter_stereo'}), 'limiter_stereo');
+assert.equal(klangCtx.isChainBypassed([{bypassed: true}]), true);
+assert.equal(klangCtx.isChainBypassed([{bypassed: true}, {bypassed: false}]), false);
+
+klangCtx.applySnapshot({
+    revision: 9,
+    status: {sample_rate: 48000, quantum: 512, latency_ms: 10.67, active_profile: 'gaming'},
+    nodes: [{id: 50, name: 'alsa_output.a50', label: 'A50 Game', kind: 'sink', dsp_chain: [{slot_id: 's1', bypassed: false, effect: {type: 'parametric_eq'}}]}],
+    virtual_nodes: [{id: 'comms', node_id: 77, label: 'Comms', kind: 'sink', dsp_chain: [{slot_id: 's2', bypassed: true, effect: {type: 'limiter'}}]}],
+    apps: [{node_id: 91, app_name: 'Vesktop', target_virtual_id: 'comms'}],
+    rules: [],
+    profiles: [{name: 'gaming', active: true}],
+    links: [],
+    default_sink: 50,
+    default_source: null
+});
+assert.equal(klangSnapshots, 1);
+assert.equal(klangCtx.root.revision, 9);
+assert.equal(klangCtx.root.defaultSinkId, 50);
+assert.equal(klangCtx.root.defaultSourceId, null);
+assert.equal(klangCtx.dspChainFor('comms').length, 1);
+assert.equal(klangCtx.dspChainFor('alsa_output.a50').length, 1);
+assert.equal(klangCtx.targetLabel('comms'), 'Comms');
+assert.equal(klangCtx.targetLabel('alsa_output.a50'), 'A50 Game');
+
+let rpcReply = null;
+klangCtx.root._pending = {'4': {method: 'profile.load', callback(err, res) { rpcReply = [err, res]; }}};
+klangCtx.handleMessage({jsonrpc: '2.0', id: 4, result: null});
+assert.deepEqual(rpcReply, [null, null]);
+klangCtx.handleMessage({jsonrpc: '2.0', method: 'events.notify', params: {revision: 10, topic: 'mixer', source: 'cli', payload: {}}});
+assert.equal(klangCtx.root.revision, 10);
+assert.equal(klangRefreshes, 1);
+assert.equal(klangEvents.length, 1);
+assert.equal(klangCtx.root._fullRefreshQueued, true);
+klangCtx.root._fullRefreshQueued = false;
+klangCtx.handleMessage({jsonrpc: '2.0', method: 'events.notify', params: {revision: 0, topic: 'graph', source: 'internal', payload: {external: true}}});
+assert.equal(klangCtx.root.revision, 10);
+assert.equal(klangRefreshes, 2);
+assert.equal(klangCtx.root._fullRefreshQueued, false);
+
+const audioKlangCtx = {
+    root: {},
+    Pipewire: {
+        nodes: {
+            values: [
+                {id: 10, name: 'alsa_output.usb-Logitech_A50-00.stereo-game'},
+                {id: 99, name: 'klang.sink.fx.alsa_output.usb-Logitech_A50-00.stereo-game'}
+            ]
+        }
+    }
+};
+serviceFunctions('Audio.qml', ['resolveVisibleNode', 'isKlangVirtual', 'isHiddenDevice', 'isInternalStream'], audioKlangCtx);
+assert.equal(audioKlangCtx.resolveVisibleNode({id: 99, name: 'klang.sink.fx.alsa_output.usb-Logitech_A50-00.stereo-game'}).id, 10);
+assert.equal(audioKlangCtx.isKlangVirtual({name: 'klang.sink.comms'}), true);
+assert.equal(audioKlangCtx.isKlangVirtual({name: 'klang.sink.fx.alsa_output.a50'}), false);
+assert.equal(audioKlangCtx.isHiddenDevice({name: 'klang.sink.fx.alsa_output.a50'}), true);
+assert.equal(audioKlangCtx.isHiddenDevice({name: 'klang.sink.comms.dsp'}), true);
+assert.equal(audioKlangCtx.isHiddenDevice({name: 'klang.sink.comms'}), false);
+assert.equal(audioKlangCtx.isInternalStream({name: 'klang.sink.comms', properties: {'application.name': 'klangd'}}), true);
+console.log('KlangService protocol/math helpers and Audio device-FX folding tests passed');

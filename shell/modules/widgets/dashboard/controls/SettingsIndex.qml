@@ -7,7 +7,7 @@ QtObject {
         { label: "Network", keywords: "internet wifi connection ethernet ip", section: "network", subSection: "", subLabel: "", icon: Icons.wifiHigh, isIcon: true },
         { label: "Bluetooth", keywords: "devices pairing connect", section: "bluetooth", subSection: "", subLabel: "", icon: Icons.bluetooth, isIcon: true },
         { label: "Audio Mixer", keywords: "sound volume output input mic speaker", section: "mixer", subSection: "", subLabel: "", icon: Icons.faders, isIcon: true },
-        { label: "Audio Effects", keywords: "equalizer bass treble easyeffects", section: "effects", subSection: "", subLabel: "", icon: Icons.waveform, isIcon: true },
+        { label: "Audio Effects", keywords: "equalizer bass treble klang dsp virtual routing profiles easyeffects", section: "effects", subSection: "", subLabel: "", icon: Icons.waveform, isIcon: true },
         { label: "Drawing Tablet", keywords: "tablet pen stylus boox wacom adb uinput drawing", section: "tablet", subSection: "", subLabel: "Tablet", icon: Icons.edit, isIcon: true },
         { label: "Tablet Target Area", keywords: "tablet area region centered screen window selector mapping", section: "tablet", subSection: "", subLabel: "Tablet", icon: Icons.regionScreenshot, isIcon: true },
         { label: "Tablet Orientation", keywords: "tablet rotation flip orientation portrait landscape left handed", section: "tablet", subSection: "", subLabel: "Tablet", icon: Icons.edit, isIcon: true },
@@ -36,6 +36,7 @@ QtObject {
         { label: "Firefox Theme Export", keywords: "firefox browser userchrome usercontent export theme", section: "theme", subSection: "general", subLabel: "Theme > General", icon: Icons.palette, isIcon: true },
         { label: "Spicetify Theme Export", keywords: "spotify spicetify music export theme", section: "theme", subSection: "general", subLabel: "Theme > General", icon: Icons.palette, isIcon: true },
         { label: "Luciole Theme Export", keywords: "luciole file manager files export theme", section: "theme", subSection: "general", subLabel: "Theme > General", icon: Icons.palette, isIcon: true },
+        { label: "Klang Theme Export", keywords: "klang audio mixer dsp gui export theme", section: "theme", subSection: "general", subLabel: "Theme > General", icon: Icons.palette, isIcon: true },
         { label: "Specular Rim", keywords: "glass highlight rim edge shader frosted", section: "theme", subSection: "general", subLabel: "Theme > General", icon: Icons.palette, isIcon: true },
 
         { label: "Shadow Opacity", keywords: "darkness alpha transparency", section: "theme", subSection: "shadow", subLabel: "Theme > Shadow", icon: Icons.drop, isIcon: true },

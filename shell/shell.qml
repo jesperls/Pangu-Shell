@@ -315,6 +315,7 @@ ShellRoot {
         void WallpaperSlideshowService.enabled;
         void AutoThemeService.enabled;
         void ReplayService.active;
+        void KlangService.connected;
         void EasyEffectsService.available;
         void PeripheralBatteryService.devices;
         void MediaGrabberService.clipboardMediaUrl;

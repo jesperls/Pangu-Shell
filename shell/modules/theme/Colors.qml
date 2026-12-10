@@ -45,6 +45,7 @@ FileView {
         Config.theme.exports?.firefox ?? true,
         Config.theme.exports?.spicetify ?? true,
         Config.theme.exports?.luciole ?? true,
+        Config.theme.exports?.klang ?? true,
         GlobalStates.wallpaperManager?.currentWallpaper ?? ""
     ])
     onExportSettingsChanged: generationTimer.restart()
@@ -90,6 +91,10 @@ FileView {
         id: lucioleGenerator
     }
 
+    property KlangGenerator klangGenerator: KlangGenerator {
+        id: klangGenerator
+    }
+
     property Timer generationTimer: Timer {
         id: generationTimer
         interval: 100
@@ -114,6 +119,8 @@ FileView {
                 spicetifyGenerator.generate(colors);
             if (Config.theme.exports?.luciole ?? true)
                 lucioleGenerator.generate(colors);
+            if (Config.theme.exports?.klang ?? true)
+                klangGenerator.generate(colors);
         }
     }
 

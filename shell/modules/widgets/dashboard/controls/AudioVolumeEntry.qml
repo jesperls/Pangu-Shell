@@ -15,8 +15,10 @@ Item {
     required property PwNode node
     property string icon: ""
     property bool isMainDevice: false
+    property bool isOutput: true
+    property bool showRoutePicker: false
 
-    implicitHeight: 56
+    implicitHeight: entryColumn.implicitHeight
     implicitWidth: parent?.width ?? 300
 
     PwObjectTracker {
@@ -25,9 +27,13 @@ Item {
 
     readonly property bool isMuted: root.node?.audio?.muted ?? false
     readonly property real volume: root.node?.audio?.volume ?? 0
+    readonly property bool canRoute: !root.isMainDevice && KlangService.connected && root.node !== null
+    readonly property string routedLabel: root.canRoute ? Audio.appRoutingLabel(root.node) : ""
+    readonly property real meterLevel: root.node ? KlangTelemetryService.levelFor(root.node.id) : 0
 
     ColumnLayout {
-        anchors.fill: parent
+        id: entryColumn
+        width: parent.width
         spacing: 4
 
         RowLayout {
@@ -71,11 +77,7 @@ Item {
                     }
                 }
 
-                onClicked: {
-                    if (root.node?.audio) {
-                        root.node.audio.muted = !root.node.audio.muted;
-                    }
-                }
+                onClicked: Audio.toggleNodeMuted(root.node)
 
                 StyledToolTip {
                     show: muteButton.hovered
@@ -113,15 +115,78 @@ Item {
             }
         }
 
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 2
+            radius: 1
+            color: Colors.surfaceContainerHighest
+            visible: KlangTelemetryService.connected && root.meterLevel > 0.005
+
+            Rectangle {
+                height: parent.height
+                width: parent.width * Math.max(0, Math.min(1, root.meterLevel))
+                radius: 1
+                color: root.meterLevel > 0.9 ? Colors.error : (root.meterLevel > 0.72 ? Colors.yellow : Colors.green)
+            }
+        }
+
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
 
             Text {
                 text: root.isMainDevice ? Audio.friendlyDeviceName(root.node) : Audio.appNodeDisplayName(root.node)
+                textFormat: Text.PlainText
                 font.family: Config.theme.font
                 font.pixelSize: Styling.fontSize(-2)
                 color: Colors.overSurfaceVariant
+                elide: Text.ElideRight
+                Layout.maximumWidth: 200
+            }
+
+            StyledRect {
+                id: routeBtn
+                visible: root.canRoute
+                implicitWidth: routeRow.implicitWidth + 12
+                implicitHeight: 20
+                radius: Styling.radius(-6)
+                variant: root.showRoutePicker ? "primary" : (routeMa.containsMouse ? "focus" : "common")
+
+                Row {
+                    id: routeRow
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    Text {
+                        text: Icons.link
+                        font.family: Icons.font
+                        font.pixelSize: 10
+                        color: routeBtn.item
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                        text: root.routedLabel || "Route"
+                        textFormat: Text.PlainText
+                        font.family: Config.theme.font
+                        font.pixelSize: Styling.fontSize(-3)
+                        color: routeBtn.item
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                MouseArea {
+                    id: routeMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.showRoutePicker = !root.showRoutePicker
+                }
+
+                StyledToolTip {
+                    show: routeMa.containsMouse && !root.showRoutePicker
+                    tooltipText: "Route app via Klang"
+                }
             }
 
             Separator {
@@ -153,6 +218,58 @@ Item {
                 font.pixelSize: Styling.fontSize(-2)
                 color: Colors.overSurfaceVariant
                 horizontalAlignment: Text.AlignRight
+            }
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            Layout.topMargin: 2
+            Layout.bottomMargin: 4
+            spacing: 4
+            visible: root.canRoute && root.showRoutePicker
+
+            Repeater {
+                model: root.showRoutePicker ? Audio.routingTargets(root.isOutput) : []
+
+                delegate: StyledRect {
+                    id: targetChip
+                    required property var modelData
+                    readonly property bool isCurrent: root.routedLabel === modelData.label
+
+                    implicitWidth: targetChipText.implicitWidth + 14
+                    implicitHeight: 24
+                    radius: Styling.radius(-4)
+                    variant: isCurrent ? "primary" : (targetChipMa.containsMouse ? "focus" : "internalbg")
+
+                    Text {
+                        id: targetChipText
+                        anchors.centerIn: parent
+                        text: targetChip.modelData.label + (targetChip.modelData.isVirtual ? " · V" : "")
+                        textFormat: Text.PlainText
+                        font.family: Config.theme.font
+                        font.pixelSize: Styling.fontSize(-2)
+                        font.weight: targetChip.isCurrent ? Font.Bold : Font.Normal
+                        color: targetChip.item
+                    }
+
+                    MouseArea {
+                        id: targetChipMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: mouse => {
+                            const remember = mouse.button === Qt.RightButton;
+                            KlangService.assignApp(root.node.id, targetChip.modelData.target, remember);
+                            root.showRoutePicker = false;
+                        }
+                    }
+
+                    StyledToolTip {
+                        show: targetChipMa.containsMouse
+                        tooltipText: "Click: route now · Right-click: route & remember rule"
+                    }
+                }
             }
         }
     }

@@ -1975,5 +1975,133 @@ ShellRoot {
 }
 ''')
 
+    def test_klang_service_speaks_ndjson_jsonrpc_over_control_socket(self):
+        import socket
+        import threading
+
+        with tempfile.TemporaryDirectory(prefix="pangu-klang-rpc-") as directory:
+            root = Path(directory)
+            for name in ("config", "modules/services"):
+                (root / name).mkdir(parents=True)
+            shutil.copy(SHELL / "config/Paths.qml", root / "config/Paths.qml")
+            (root / "config/qmldir").write_text("singleton Paths 1.0 Paths.qml\n")
+            shutil.copy(SHELL / "modules/services/KlangService.qml", root / "modules/services/KlangService.qml")
+            (root / "modules/services/ApplicationLauncher.qml").write_text(
+                'pragma Singleton\nimport QtQuick\nQtObject { function launchCommand(cmd) {} }\n'
+            )
+            (root / "modules/services/qmldir").write_text(
+                "singleton KlangService 1.0 KlangService.qml\n"
+                "singleton ApplicationLauncher 1.0 ApplicationLauncher.qml\n"
+            )
+
+            sock_path = root / "control.sock"
+            seen_methods = []
+            ready = threading.Event()
+            stop = threading.Event()
+
+            def serve():
+                with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as srv:
+                    srv.bind(str(sock_path))
+                    srv.listen(4)
+                    srv.settimeout(0.2)
+                    ready.set()
+                    while not stop.is_set():
+                        try:
+                            conn, _ = srv.accept()
+                        except socket.timeout:
+                            continue
+                        with conn:
+                            conn.settimeout(0.2)
+                            buf = b""
+                            profile = "default"
+                            gain = 0.0
+                            while not stop.is_set():
+                                try:
+                                    chunk = conn.recv(65536)
+                                except socket.timeout:
+                                    continue
+                                if not chunk:
+                                    break
+                                buf += chunk
+                                while b"\n" in buf:
+                                    raw, buf = buf.split(b"\n", 1)
+                                    if not raw.strip():
+                                        continue
+                                    req = json.loads(raw.decode())
+                                    method = req.get("method", "")
+                                    seen_methods.append(method)
+                                    req_id = req.get("id")
+                                    params = req.get("params") or {}
+                                    if method == "system.hello":
+                                        res = {"protocol": "1.0", "daemon_version": "0.2.0", "revision": 3, "capabilities": ["pipewire.live", "history.undo"]}
+                                    elif method == "events.subscribe":
+                                        res = None
+                                    elif method == "system.snapshot":
+                                        res = {
+                                            "revision": 4,
+                                            "status": {"pipewire_connected": True, "sample_rate": 48000, "quantum": 512, "latency_ms": 10.67, "xruns": 0, "dsp_cpu_percent": 0.0, "active_profile": profile, "revision": 4},
+                                            "nodes": [{"id": 50, "name": "alsa_output.a50", "label": "A50 Game", "kind": "sink", "klang_managed": False, "gain_db": 0.0, "muted": False, "channels": 2, "dsp_chain": []}],
+                                            "links": [],
+                                            "virtual_nodes": [{"id": "comms", "node_id": 77, "label": "Comms", "kind": "sink", "channels": 2, "gain_db": gain, "pan": 0.0, "muted": False, "solo": False, "mono": False, "sends": {}, "dsp_chain": []}],
+                                            "apps": [],
+                                            "rules": [],
+                                            "profiles": [{"name": "default", "active": profile == "default"}, {"name": "gaming", "active": profile == "gaming"}],
+                                        }
+                                    elif method == "history.list":
+                                        res = [{"revision": 4, "source": "gui", "label": "Set gain", "timestamp_ms": 1}]
+                                    elif method in ("devices.list", "dsp.presets.list"):
+                                        res = []
+                                    elif method == "config.get":
+                                        res = {"default_profile": "default", "max_gain_db": 12.0, "undo_limit": 100, "telemetry_fps": 60, "remember_app_routes": False, "auto_save": True}
+                                    elif method == "profile.load":
+                                        profile = params.get("name", profile)
+                                        res = None
+                                        conn.sendall((json.dumps({"jsonrpc": "2.0", "id": req_id, "result": res}) + "\n").encode())
+                                        conn.sendall((json.dumps({"jsonrpc": "2.0", "method": "events.notify", "params": {"revision": 5, "topic": "profile", "source": "gui", "payload": {"loaded": profile}}}) + "\n").encode())
+                                        continue
+                                    elif method == "mixer.set_gain":
+                                        gain = float(params.get("gain_db", 0.0))
+                                        res = None
+                                    else:
+                                        res = None
+                                    conn.sendall((json.dumps({"jsonrpc": "2.0", "id": req_id, "result": res}) + "\n").encode())
+
+            thread = threading.Thread(target=serve, daemon=True)
+            thread.start()
+            ready.wait(timeout=3)
+            try:
+                self.run_scene(root, '''import QtQuick
+import Quickshell
+import qs.modules.services
+ShellRoot {
+    property int step: 0
+    Timer {
+        interval: 150; repeat: true; running: true
+        onTriggered: {
+            if (step === 0) {
+                if (!KlangService.connected || KlangService.virtualSinks.length !== 1 || KlangService.activeProfile !== "default")
+                    return;
+                KlangService.setGain("comms", -6.0);
+                KlangService.loadProfile("gaming");
+                step = 1;
+            } else if (step === 1) {
+                if (KlangService.activeProfile === "gaming" && Math.abs(KlangService.virtualSinks[0].gain_db - (-6.0)) < 0.01) {
+                    console.log("CHECK_PASSED");
+                    Qt.quit();
+                }
+            }
+        }
+    }
+}
+''', {"KLANG_CONTROL_SOCKET": str(sock_path)})
+            finally:
+                stop.set()
+                thread.join(timeout=3)
+            self.assertIn("system.hello", seen_methods)
+            self.assertIn("events.subscribe", seen_methods)
+            self.assertIn("mixer.set_gain", seen_methods)
+            self.assertIn("profile.load", seen_methods)
+
+
 
 

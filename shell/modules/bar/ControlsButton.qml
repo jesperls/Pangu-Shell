@@ -104,7 +104,10 @@ Item {
 
         onIsOpenChanged: {
             if (isOpen) {
-                EasyEffectsService.refresh();
+                if (KlangService.connected)
+                    KlangService.refreshAll();
+                else
+                    EasyEffectsService.refresh();
                 PeripheralBatteryService.refresh();
             } else {
                 root.showSinks = false;
@@ -152,10 +155,7 @@ Item {
                             wavyFrequency: Audio.sink?.audio?.muted ? 1.0 : 8.0 * effectiveValue
 
                             onValueChanged: newValue => Audio.setVolume(newValue * Audio.hardMaxValue)
-                            onIconClicked: {
-                                if (Audio.sink?.audio)
-                                    Audio.sink.audio.muted = !Audio.sink.audio.muted;
-                            }
+                            onIconClicked: Audio.toggleMute()
                         }
 
                         StyledRect {
@@ -275,10 +275,7 @@ Item {
                             wavyFrequency: Audio.source?.audio?.muted ? 1.0 : 8.0 * effectiveValue
 
                             onValueChanged: newValue => Audio.setMicVolume(newValue * Audio.hardMaxValue)
-                            onIconClicked: {
-                                if (Audio.source?.audio)
-                                    Audio.source.audio.muted = !Audio.source.audio.muted;
-                            }
+                            onIconClicked: Audio.toggleMicMute()
                         }
 
                         StyledRect {
@@ -408,9 +405,178 @@ Item {
                 }
 
                 ColumnLayout {
+                    id: klangQuickSection
                     Layout.fillWidth: true
                     spacing: 6
-                    visible: EasyEffectsService.available
+                    visible: KlangService.connected
+
+                    readonly property var sinkChain: Audio.nodeDspChain(Audio.sink)
+                    readonly property string sinkTarget: Audio.nodeDspTarget(Audio.sink)
+                    readonly property bool sinkDspActive: sinkChain.length > 0 && !KlangService.isChainBypassed(sinkChain)
+
+                    Separator {
+                        Layout.fillWidth: true
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        StyledRect {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 30
+                            radius: Styling.radius(-4)
+                            variant: klangExpandMa.containsMouse ? "focus" : "common"
+                            enableShadow: false
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                spacing: 6
+
+                                Text {
+                                    text: Icons.waveform
+                                    font.family: Icons.font
+                                    font.pixelSize: 14
+                                    color: Colors.primary
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: KlangService.activeProfile || "Klang Audio"
+                                    textFormat: Text.PlainText
+                                    font.family: Config.theme.font
+                                    font.pixelSize: Styling.fontSize(-1)
+                                    font.weight: Font.Medium
+                                    color: Colors.overBackground
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    visible: KlangService.profiles.length > 0
+                                    text: root.showPresets ? Icons.caretUp : Icons.caretDown
+                                    font.family: Icons.font
+                                    font.pixelSize: 12
+                                    color: Colors.overSurfaceVariant
+                                }
+                            }
+
+                            MouseArea {
+                                id: klangExpandMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (KlangService.profiles.length > 0)
+                                        root.showPresets = !root.showPresets;
+                                    else
+                                        KlangService.openGui();
+                                }
+                            }
+                        }
+
+                        StyledRect {
+                            id: klangDspBtn
+                            visible: klangQuickSection.sinkChain.length > 0
+                            Layout.preferredWidth: 50
+                            Layout.preferredHeight: 30
+                            radius: Styling.radius(-4)
+                            variant: klangQuickSection.sinkDspActive ? "primary" : (klangDspMa.containsMouse ? "focus" : "common")
+                            enableShadow: false
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: klangQuickSection.sinkDspActive ? "DSP" : "Off"
+                                font.family: Config.theme.font
+                                font.pixelSize: Styling.fontSize(-2)
+                                font.weight: Font.Bold
+                                color: klangDspBtn.item
+                            }
+
+                            MouseArea {
+                                id: klangDspMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: KlangService.setDspBypass(klangQuickSection.sinkTarget, null, "toggle")
+                            }
+                        }
+
+                        StyledRect {
+                            id: klangGuiBtn
+                            Layout.preferredWidth: 30
+                            Layout.preferredHeight: 30
+                            radius: Styling.radius(-4)
+                            variant: klangGuiMa.containsMouse ? "focus" : "common"
+                            enableShadow: false
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: Icons.popOpen
+                                font.family: Icons.font
+                                font.pixelSize: 13
+                                color: klangGuiBtn.item
+                            }
+
+                            MouseArea {
+                                id: klangGuiMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    controlsPopup.close();
+                                    KlangService.openGui();
+                                }
+                            }
+                        }
+                    }
+
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 4
+                        visible: root.showPresets && KlangService.profiles.length > 0
+
+                        Repeater {
+                            model: KlangService.profiles
+
+                            delegate: StyledRect {
+                                id: klangProfChip
+                                required property var modelData
+                                readonly property bool active: Boolean(modelData.active)
+                                width: klangProfLabel.implicitWidth + 18
+                                height: 26
+                                radius: Styling.radius(-4)
+                                variant: active ? "primary" : (klangProfMa.containsMouse ? "focus" : "internalbg")
+                                enableShadow: false
+
+                                Text {
+                                    id: klangProfLabel
+                                    anchors.centerIn: parent
+                                    text: klangProfChip.modelData.name
+                                    textFormat: Text.PlainText
+                                    font.family: Config.theme.font
+                                    font.pixelSize: Styling.fontSize(-2)
+                                    font.weight: klangProfChip.active ? Font.Bold : Font.Normal
+                                    color: klangProfChip.item
+                                }
+
+                                MouseArea {
+                                    id: klangProfMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: KlangService.loadProfile(klangProfChip.modelData.name)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    visible: !KlangService.connected && EasyEffectsService.available
 
                     Separator {
                         Layout.fillWidth: true
@@ -658,10 +824,7 @@ Item {
                                     wavy: false
 
                                     onValueChanged: newValue => Audio.setNodeVolume(streamRow.modelData, newValue * Audio.hardMaxValue)
-                                    onIconClicked: {
-                                        if (streamRow.modelData?.audio)
-                                            streamRow.modelData.audio.muted = !streamRow.modelData.audio.muted;
-                                    }
+                                    onIconClicked: Audio.toggleNodeMuted(streamRow.modelData)
                                 }
                             }
                         }

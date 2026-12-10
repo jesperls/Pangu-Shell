@@ -687,6 +687,17 @@ Item {
                                     }
                                 }
                             }
+
+                            ToggleRow {
+                                label: "Klang Theme Export"
+                                checked: Config.theme.exports.klang ?? true
+                                onToggled: value => {
+                                    if (value !== Config.theme.exports.klang) {
+                                        GlobalStates.markThemeChanged();
+                                        Config.theme.exports.klang = value;
+                                    }
+                                }
+                            }
                         }
                     }
 

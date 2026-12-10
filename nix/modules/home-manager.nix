@@ -157,6 +157,11 @@ in
         default = false;
         description = "Prepare Pangu's Luciole palette directory.";
       };
+      klang.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Prepare Pangu's Klang theme directory.";
+      };
     };
   };
 
@@ -311,6 +316,11 @@ in
       (lib.mkIf cfg.theme.luciole.enable {
         systemd.user.tmpfiles.rules = [
           "d ${config.xdg.configHome}/luciole 0755 - - -"
+        ];
+      })
+      (lib.mkIf cfg.theme.klang.enable {
+        systemd.user.tmpfiles.rules = [
+          "d ${config.xdg.configHome}/klang/themes 0755 - - -"
         ];
       })
     ]
