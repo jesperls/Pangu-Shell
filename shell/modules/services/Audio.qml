@@ -282,10 +282,13 @@ Singleton {
         const safeVolume = (!node.isStream && node.isSink) ? protectedSetVolume(node, volume, current) : volume;
         const clamped = Math.max(0, Math.min(root.hardMaxValue, safeVolume));
 
-        // Virtual nodes apply fader post-DSP in klangd; hardware/stream nodes use PipeWire/WirePlumber Route so ALSA softVolumes and wpctl stay in sync.
-        const vnode = (KlangService.connected && Number.isFinite(Number(node.id))) ? KlangService.virtualByNodeId(node.id) : null;
-        if (vnode) {
-            KlangService.setGain(vnode.id, KlangService.volumeToDb(clamped, KlangService.maxGainDb));
+        if (KlangService.connected && Number.isFinite(Number(node.id))) {
+            const db = KlangService.volumeToDb(clamped, KlangService.maxGainDb);
+            const vnode = KlangService.virtualByNodeId(node.id);
+            if (vnode)
+                KlangService.setGain(vnode.id, db);
+            else
+                KlangService.setNodeVolume(node.id, db, null);
             return;
         }
         node.audio.volume = clamped;
@@ -294,9 +297,13 @@ Singleton {
     function setNodeMuted(node, muted: bool) {
         if (!node?.audio)
             return;
-        const vnode = (KlangService.connected && Number.isFinite(Number(node.id))) ? KlangService.virtualByNodeId(node.id) : null;
-        if (vnode) {
-            KlangService.setMute(vnode.id, muted ? "enable" : "disable");
+        if (KlangService.connected && Number.isFinite(Number(node.id))) {
+            const action = muted ? "enable" : "disable";
+            const vnode = KlangService.virtualByNodeId(node.id);
+            if (vnode)
+                KlangService.setMute(vnode.id, action);
+            else
+                KlangService.setNodeVolume(node.id, null, action);
             return;
         }
         node.audio.muted = muted;
@@ -305,9 +312,12 @@ Singleton {
     function toggleNodeMuted(node) {
         if (!node?.audio)
             return;
-        const vnode = (KlangService.connected && Number.isFinite(Number(node.id))) ? KlangService.virtualByNodeId(node.id) : null;
-        if (vnode) {
-            KlangService.setMute(vnode.id, "toggle");
+        if (KlangService.connected && Number.isFinite(Number(node.id))) {
+            const vnode = KlangService.virtualByNodeId(node.id);
+            if (vnode)
+                KlangService.setMute(vnode.id, "toggle");
+            else
+                KlangService.setNodeVolume(node.id, null, "toggle");
             return;
         }
         node.audio.muted = !node.audio.muted;
