@@ -7,7 +7,7 @@ QtObject {
         { label: "Network", keywords: "internet wifi connection ethernet ip", section: "network", subSection: "", subLabel: "", icon: Icons.wifiHigh, isIcon: true },
         { label: "Bluetooth", keywords: "devices pairing connect", section: "bluetooth", subSection: "", subLabel: "", icon: Icons.bluetooth, isIcon: true },
         { label: "Audio Mixer", keywords: "sound volume output input mic speaker", section: "mixer", subSection: "", subLabel: "", icon: Icons.faders, isIcon: true },
-        { label: "Audio Effects", keywords: "equalizer bass treble klang dsp virtual routing profiles easyeffects", section: "effects", subSection: "", subLabel: "", icon: Icons.waveform, isIcon: true },
+        { label: "Audio Effects", keywords: "equalizer bass treble klang dsp virtual routing profiles", section: "effects", subSection: "", subLabel: "", icon: Icons.waveform, isIcon: true },
         { label: "Drawing Tablet", keywords: "tablet pen stylus boox wacom adb uinput drawing", section: "tablet", subSection: "", subLabel: "Tablet", icon: Icons.edit, isIcon: true },
         { label: "Tablet Target Area", keywords: "tablet area region centered screen window selector mapping", section: "tablet", subSection: "", subLabel: "Tablet", icon: Icons.regionScreenshot, isIcon: true },
         { label: "Tablet Orientation", keywords: "tablet rotation flip orientation portrait landscape left handed", section: "tablet", subSection: "", subLabel: "Tablet", icon: Icons.edit, isIcon: true },
@@ -87,7 +87,6 @@ QtObject {
         { label: "System Resources", keywords: "cpu ram memory usage monitor disks", section: "system", subSection: "system", subLabel: "System > Resources", icon: Icons.circuitry, isIcon: true },
         { label: "Clipboard History Limit", keywords: "clipboard max items history sqlite prune", section: "system", subSection: "system", subLabel: "System > Resources", icon: Icons.circuitry, isIcon: true },
         { label: "Volume Over-Amplification", keywords: "audio volume 150 boost amplify overamplify sound", section: "system", subSection: "system", subLabel: "System > Resources", icon: Icons.faders, isIcon: true },
-        { label: "Auto-Switch EasyEffects Presets", keywords: "audio easyeffects preset device switch scarlett headset", section: "system", subSection: "system", subLabel: "System > Resources", icon: Icons.waveform, isIcon: true },
 
         { label: "Replay Buffer Length", keywords: "recording clip instant replay seconds", section: "system", subSection: "recording", subLabel: "System > Recording", icon: Icons.recordScreen, isIcon: true },
         { label: "Recording FPS", keywords: "screen recorder frame rate fps 60 120 240 video", section: "system", subSection: "recording", subLabel: "System > Recording", icon: Icons.recordScreen, isIcon: true },

@@ -769,7 +769,6 @@ Singleton {
             }
             property JsonObject audio: JsonObject {
                 property bool overAmplify: false
-                property bool autoSwitchPresets: true
             }
         }
     }

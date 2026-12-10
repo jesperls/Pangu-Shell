@@ -10,11 +10,11 @@ place, with settings you can change from the shell itself.
   persistent icon overflow and notifications with unread tracking.
 - **Launcher and dashboard:** application search, clipboard media URL actions (`mpv` PiP and `yt-dlp` downloads), media controls, calendar,
   weather and system metrics.
-- **System controls:** per-app PipeWire audio mixer, per-device EasyEffects preset switching, wireless peripheral batteries, Wi-Fi, Bluetooth, brightness, power profiles and
+- **System controls:** per-app PipeWire audio mixer with native Klang DSP/routing integration, wireless peripheral batteries, Wi-Fi, Bluetooth, brightness, power profiles and
   idle control.
 - **Personalization:** landscape wallpaper previews, adjustable gallery density,
   symlinked wallpaper collections, Wallpaper Engine property controls,
-  slideshows, color schemes and palettes for GTK, Qt, Kitty, Firefox, Spicetify, Discord, Luciole, NvChad and pywal.
+  slideshows, color schemes and palettes for GTK, Qt, Kitty, Firefox, Spicetify, Discord, Luciole, Klang, NvChad and pywal.
 - **Capture:** screenshots, OCR and QR scanning with a shared frozen-screen
   selector, screen recording and replay capture with inline clip trimming and compression.
 - **Utilities:** clipboard history, notes, macros, Android ADB drawing tablet bridge, lockscreen and power menu.

@@ -1802,6 +1802,8 @@ assert.equal(audioKlangCtx.resolveVisibleNode({id: 99, name: 'klang.sink.fx.alsa
 assert.equal(audioKlangCtx.isKlangVirtual({name: 'klang.sink.comms'}), true);
 assert.equal(audioKlangCtx.isKlangVirtual({name: 'klang.sink.fx.alsa_output.a50'}), false);
 assert.equal(audioKlangCtx.isHiddenDevice({name: 'klang.sink.fx.alsa_output.a50'}), true);
+assert.equal(audioKlangCtx.isHiddenDevice({name: 'klang.tap.alsa_output.a50'}), true);
+assert.equal(audioKlangCtx.isHiddenDevice({name: 'klang.send.game.a50'}), true);
 assert.equal(audioKlangCtx.isHiddenDevice({name: 'klang.sink.comms.dsp'}), true);
 assert.equal(audioKlangCtx.isHiddenDevice({name: 'klang.sink.comms'}), false);
 assert.equal(audioKlangCtx.isInternalStream({name: 'klang.sink.comms', properties: {'application.name': 'klangd'}}), true);

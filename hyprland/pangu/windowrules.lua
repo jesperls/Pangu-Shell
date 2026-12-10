@@ -2,7 +2,6 @@ local state = require("pangu.generated")
 local popout = require("pangu.popout")
 
 for _, class in ipairs({
-  "^pavucontrol$",
   "^blueman-manager$",
   "^nm-connection-editor$",
   "^org\\.gnome\\.Calculator$",
@@ -13,8 +12,6 @@ for _, class in ipairs({
   "^imv$",
   "^feh$",
   "^file-roller$",
-  "^qpwgraph$",
-  "^org\\.pulseaudio\\.pavucontrol$",
   "^overskride$",
   "^scrcpy$",
   "^xdg-desktop-portal-gtk$",

@@ -65,7 +65,7 @@ programs.pangu.hyprland.preset = {
       file_manager = "nautilus";
       editor = "kitty nvim";
       shortcuts = [
-        { key = "M"; command = "easyeffects"; description = "Apps: EasyEffects"; }
+        { key = "M"; command = "klang-gui"; description = "Apps: Klang"; }
       ];
       scratchpads = [
         {
@@ -143,10 +143,9 @@ until the next service start. Removing an override leaves its last saved value.
 Arrays replace arrays. `pinnedapps` overrides target the data directory,
 matching the shell's storage. Unknown file names fail module validation; nested
 settings follow the QML schema. Override metadata lets the UI identify
-Nix-managed values. Theme exports (`theme.exports.{gtk,qt,kitty,discord,nvchad,pywal,firefox,spicetify,luciole}`),
-clipboard history pruning (`system.clipboard.maxItems`), audio volume
-over-amplification (`system.audio.overAmplify`), and per-device EasyEffects
-preset switching (`system.audio.autoSwitchPresets`) can be configured either
+Nix-managed values. Theme exports (`theme.exports.{gtk,qt,kitty,discord,nvchad,pywal,firefox,spicetify,luciole,klang}`),
+clipboard history pruning (`system.clipboard.maxItems`), and audio volume
+over-amplification (`system.audio.overAmplify`) can be configured either
 here or in the Settings window.
 
 The Shell settings panel exposes tray icon size (16–32 pixels), spacing
@@ -209,7 +208,7 @@ the Home Manager module has its own package option. Use the same package in
 both when overriding dependencies. The recording module defaults the system's
 recorder package to the shell's recorder package so its privileged helper and
 client match. `nvidia-smi` is provided by the installed driver, while optional
-EasyEffects and pywal integrations use the session PATH.
+Klang (`klang-gui`) and pywal integrations use the session PATH.
 
 When overriding a bundled dependency such as `gpu-screen-recorder`, select the
 same package in both modules:

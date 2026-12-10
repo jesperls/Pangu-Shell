@@ -16,17 +16,8 @@ StyledRect {
     readonly property bool sinkDspActive: activeSinkChain.length > 0 && !KlangService.isChainBypassed(activeSinkChain)
 
     onVisibleChanged: {
-        if (visible) {
-            if (KlangService.connected)
-                KlangService.refreshAll();
-            else
-                EasyEffectsService.refresh();
-        }
-    }
-
-    Component.onCompleted: {
-        if (!KlangService.connected)
-            EasyEffectsService.initialize();
+        if (visible && KlangService.connected)
+            KlangService.refreshAll();
     }
 
     Behavior on implicitHeight {
@@ -101,18 +92,14 @@ StyledRect {
                     Layout.preferredWidth: 48
                     Layout.preferredHeight: 48
                     iconName: Icons.faders
-                    isActive: KlangService.connected
-                        ? (root.activeSinkChain.length > 0 ? root.sinkDspActive : true)
-                        : (EasyEffectsService.available && !EasyEffectsService.bypassed)
+                    isActive: KlangService.connected && (root.activeSinkChain.length > 0 ? root.sinkDspActive : true)
                     tooltipText: {
                         if (KlangService.connected) {
                             if (root.activeSinkChain.length > 0)
                                 return root.sinkDspActive ? "Klang DSP: Active (right-click for console)" : "Klang DSP: Bypassed (right-click for console)";
                             return "Klang: Connected" + (KlangService.activeProfile ? " (" + KlangService.activeProfile + ")" : "");
                         }
-                        if (!EasyEffectsService.available)
-                            return "Klang: Offline (right-click to launch)";
-                        return EasyEffectsService.bypassed ? "EasyEffects: Bypassed" : "EasyEffects: Active";
+                        return "Klang: Offline (click to reconnect, right-click for console)";
                     }
                     onClicked: {
                         if (KlangService.connected) {
@@ -120,14 +107,12 @@ StyledRect {
                                 KlangService.setDspBypass(root.activeSinkTarget, null, "toggle");
                             else
                                 KlangService.openGui();
-                        } else if (EasyEffectsService.available) {
-                            EasyEffectsService.setBypass(!EasyEffectsService.bypassed);
                         } else {
                             KlangService.connectNow();
                         }
                     }
-                    onRightClicked: KlangService.connected ? KlangService.openGui() : (EasyEffectsService.available ? EasyEffectsService.openApp() : KlangService.openGui())
-                    onLongPressed: KlangService.connected ? KlangService.openGui() : (EasyEffectsService.available ? EasyEffectsService.openApp() : KlangService.openGui())
+                    onRightClicked: KlangService.openGui()
+                    onLongPressed: KlangService.openGui()
                 }
             }
         }
@@ -171,52 +156,6 @@ StyledRect {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: KlangService.loadProfile(klangProfilePill.modelData.name)
-                    }
-                }
-            }
-        }
-
-        // Legacy EasyEffects preset pills when klangd is offline
-        Flow {
-            Layout.fillWidth: true
-            Layout.leftMargin: 4
-            Layout.rightMargin: 4
-            Layout.bottomMargin: presetsVisible ? 4 : 0
-            spacing: 4
-            visible: presetsVisible
-
-            readonly property bool presetsVisible: !KlangService.connected && EasyEffectsService.available && EasyEffectsService.outputPresets.length > 0
-
-            Repeater {
-                model: EasyEffectsService.outputPresets
-
-                StyledRect {
-                    id: presetPill
-                    required property string modelData
-
-                    readonly property bool active: EasyEffectsService.activeOutputPreset === modelData
-
-                    variant: active ? "primary" : (presetMouse.containsMouse ? "focus" : "common")
-                    radius: Styling.radius(0)
-                    implicitWidth: presetLabel.implicitWidth + 16
-                    implicitHeight: 26
-
-                    Text {
-                        id: presetLabel
-                        anchors.centerIn: parent
-                        text: presetPill.modelData
-                        font.family: Config.theme.font
-                        font.pixelSize: Styling.fontSize(-2)
-                        font.weight: presetPill.active ? Font.Bold : Font.Normal
-                        color: presetPill.active ? Styling.srItem("primary") : Colors.overBackground
-                    }
-
-                    MouseArea {
-                        id: presetMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: EasyEffectsService.loadOutputPreset(presetPill.modelData)
                     }
                 }
             }

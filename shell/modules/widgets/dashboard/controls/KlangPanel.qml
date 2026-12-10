@@ -83,26 +83,15 @@ Item {
             return;
         root.migratingEasyEffects = true;
         root.statusMessage = "Migrating EasyEffects presets...";
-        // EasyEffects v8+ uses XDG_DATA_HOME/easyeffects; try it first before klangd's default XDG_CONFIG_HOME scan
-        const dataPath = Paths.dataHome + "/easyeffects";
-        KlangService.migrateEasyEffects(dataPath, "easyeffects", true, (err, res) => {
-            if (!err && res) {
-                root.migratingEasyEffects = false;
+        KlangService.migrateEasyEffects("", "easyeffects", true, (err, res) => {
+            root.migratingEasyEffects = false;
+            if (err) {
+                root.statusMessage = err.message || "No EasyEffects presets found";
+            } else {
                 const count = (res.migrated_presets || []).length;
                 const devs = (res.mapped_devices || []).length;
                 root.statusMessage = `Migrated ${count} presets, ${devs} device mappings into profile "${res.profile_name}"`;
-                return;
             }
-            KlangService.migrateEasyEffects("", "easyeffects", true, (fallbackErr, fallbackRes) => {
-                root.migratingEasyEffects = false;
-                if (fallbackErr) {
-                    root.statusMessage = fallbackErr.message || "No EasyEffects presets found";
-                } else {
-                    const count = (fallbackRes.migrated_presets || []).length;
-                    const devs = (fallbackRes.mapped_devices || []).length;
-                    root.statusMessage = `Migrated ${count} presets, ${devs} device mappings into profile "${fallbackRes.profile_name}"`;
-                }
-            });
         });
     }
 
@@ -261,15 +250,6 @@ Item {
                                 }
                             }
                         }
-                    }
-
-                    // Legacy EasyEffects fallback when klangd is offline and EasyEffects is running
-                    Loader {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: active && item ? item.implicitHeight : 0
-                        active: !KlangService.connected && EasyEffectsService.available
-                        source: "EasyEffectsPanel.qml"
-                        onLoaded: if (item) item.maxContentWidth = root.maxContentWidth
                     }
 
                     // Profiles

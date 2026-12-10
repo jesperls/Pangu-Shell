@@ -157,17 +157,16 @@ Singleton {
         if (!name) return true;
         if (name.startsWith("alsa_input.hw_") || name.startsWith("alsa_output.hw_")) return true;
         if (name.includes(".split") || name.includes("/Internal") || name.startsWith("loopback-")) return true;
-        if (name === "easyeffects_sink" || name === "easyeffects_source" || name.startsWith("ee_soe_") || name.startsWith("ee_sie_")) return true;
-        if (name.startsWith("klang.sink.fx.") || name.startsWith("klang.source.fx.") || name.endsWith(".dsp")) return true;
+        if (name.startsWith("klang.sink.fx.") || name.startsWith("klang.source.fx.") || name.startsWith("klang.tap.") || name.startsWith("klang.send.") || name.endsWith(".dsp")) return true;
         return false;
     }
 
     function isInternalStream(node) {
         const name = (node?.name ?? "").toLowerCase();
         const app = (node?.properties?.["application.name"] ?? "").toLowerCase();
-        if (name.startsWith("ee_") || name.includes(".split") || name.startsWith("loopback-") || name.endsWith(".dsp"))
+        if (name.includes(".split") || name.startsWith("loopback-") || name.endsWith(".dsp"))
             return true;
-        if (app === "quickshell" || app === "cava" || app === "easyeffects" || app === "easy effects" || app === "gpu-screen-recorder" || app === "pangu-macro-audio" || app === "klangd")
+        if (app === "quickshell" || app === "cava" || app === "gpu-screen-recorder" || app === "pangu-macro-audio" || app === "klangd")
             return true;
         if (name === "quickshell" || name === "cava" || name === "gpu-screen-recorder" || name === "pangu-macro-audio" || name.startsWith("klang."))
             return true;

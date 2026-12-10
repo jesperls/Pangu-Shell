@@ -89,17 +89,17 @@ Item {
                             });
                         } else {
                             list.push({
-                                icon: Icons.faders,
-                                tooltip: "Open audio routing",
+                                icon: Icons.sync,
+                                tooltip: "Reconnect to klangd",
                                 onClicked: function () {
-                                    ApplicationLauncher.launchCommand(["qpwgraph"]);
+                                    KlangService.connectNow();
                                 }
                             });
                             list.push({
                                 icon: Icons.popOpen,
-                                tooltip: "Open PipeWire Volume Control",
+                                tooltip: "Open Klang Console",
                                 onClicked: function () {
-                                    ApplicationLauncher.launchCommand(["pavucontrol"]);
+                                    KlangService.openGui();
                                 }
                             });
                         }
